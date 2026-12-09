@@ -174,71 +174,62 @@
       </section>
 
       <!-- ==================== タブ2: 月別グラフ ==================== -->
-      <section id="view-stats" class="hidden space-y-4 md:space-y-0 md:grid md:grid-cols-12 md:gap-5 md:items-start pb-6">
-        <!-- 左カラム：サマリー & ジャンル別円グラフ -->
-        <div class="md:col-span-5 space-y-4">
-          <div class="bg-gradient-to-br from-pop-pink to-pop-coral text-white p-5 rounded-3xl shadow-pop">
+      <section id="view-stats" class="hidden space-y-4 pb-6">
+        <!-- サマリーカード -->
+        <div class="bg-gradient-to-br from-pop-pink to-pop-coral text-white p-5 rounded-3xl shadow-pop md:flex md:items-center md:justify-between md:gap-6">
+          <div>
             <div class="text-xs font-bold opacity-90">保有中の優待サマリー</div>
             <div class="mt-1 flex items-baseline gap-2">
               <span id="statsTotalMoney" class="text-3xl font-extrabold">¥0</span>
               <span class="text-xs font-bold opacity-90">/ 年間目安</span>
             </div>
-            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
-              <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
-                <div class="text-[10px] font-bold opacity-90">優待回数</div>
-                <div id="statsTotalEntries" class="text-base font-extrabold">0回</div>
-              </div>
-              <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
-                <div class="text-[10px] font-bold opacity-90">ユニーク銘柄</div>
-                <div id="statsUniqueStocks" class="text-base font-extrabold">0社</div>
-              </div>
-              <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
-                <div class="text-[10px] font-bold opacity-90">売却済履歴</div>
-                <div id="statsSoldCount" class="text-base font-extrabold">0件</div>
-              </div>
-            </div>
           </div>
-
-          <!-- ジャンル別円グラフ -->
-          <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100">
-            <h2 class="text-sm font-extrabold text-pop-ink mb-3 flex items-center gap-1.5">
-              <span>🍩</span> ジャンル別の割合（保有中）
-            </h2>
-            <div id="categoryChart">
-              <!-- JSで生成 -->
+          <div class="mt-3 md:mt-0 grid grid-cols-3 gap-2 text-center md:w-80">
+            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+              <div class="text-[10px] font-bold opacity-90">優待回数</div>
+              <div id="statsTotalEntries" class="text-base font-extrabold">0回</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+              <div class="text-[10px] font-bold opacity-90">ユニーク銘柄</div>
+              <div id="statsUniqueStocks" class="text-base font-extrabold">0社</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+              <div class="text-[10px] font-bold opacity-90">売却済履歴</div>
+              <div id="statsSoldCount" class="text-base font-extrabold">0件</div>
             </div>
           </div>
         </div>
 
-        <!-- 右カラム：月別グラフ & 優待品別円グラフ -->
-        <div class="md:col-span-7 space-y-4">
-          <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
-                <span>📅</span> 権利月ごとのバランス
-              </h2>
-              <!-- 表示切替ボタン -->
-              <div class="flex items-center gap-1.5">
-                <div class="flex bg-pink-50 p-1 rounded-xl border border-pink-100">
-                  <button onclick="setChartType('pie')" id="chart-type-pie"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
-                  <button onclick="setChartType('bar')" id="chart-type-bar"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
-                </div>
-                <div class="flex bg-amber-50 p-1 rounded-xl border border-amber-100">
-                  <button onclick="setChartMetric('value')" id="chart-metric-value"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
-                  <button onclick="setChartMetric('count')" id="chart-metric-count"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🔢 件数</button>
-                </div>
+        <!-- 1. 権利月ごとのバランス -->
+        <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
+              <span>📅</span> 権利月ごとのバランス
+            </h2>
+            <!-- 表示切替ボタン -->
+            <div class="flex items-center gap-1.5">
+              <div class="flex bg-pink-50 p-1 rounded-xl border border-pink-100">
+                <button onclick="setChartType('pie')" id="chart-type-pie"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
+                <button onclick="setChartType('bar')" id="chart-type-bar"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
+              </div>
+              <div class="flex bg-amber-50 p-1 rounded-xl border border-amber-100">
+                <button onclick="setChartMetric('value')" id="chart-metric-value"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
+                <button onclick="setChartMetric('count')" id="chart-metric-count"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🔢 件数</button>
               </div>
             </div>
-            <div id="monthlyChart">
-              <!-- JSで生成 -->
-            </div>
           </div>
+          <div id="monthlyChart">
+            <!-- JSで生成 -->
+          </div>
+        </div>
 
-          <!-- 優待品別円グラフ -->
+        <!-- 2. 優待品別の割合 & 3. ジャンル別の割合（Fold大画面では左右2列） -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <!-- 2. 優待品別の割合 -->
           <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
@@ -247,6 +238,32 @@
               <span class="text-[10px] font-bold text-pink-400">優待内容から自動分類</span>
             </div>
             <div id="rewardTypeChart">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+
+          <!-- 3. ジャンル別の割合（円／棒・金額／件数切替対応） -->
+          <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
+                <span>🍩</span> ジャンル別の割合（保有中）
+              </h2>
+              <div class="flex items-center gap-1.5">
+                <div class="flex bg-pink-50 p-1 rounded-xl border border-pink-100">
+                  <button onclick="setCatChartType('pie')" id="cat-chart-type-pie"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
+                  <button onclick="setCatChartType('bar')" id="cat-chart-type-bar"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
+                </div>
+                <div class="flex bg-amber-50 p-1 rounded-xl border border-amber-100">
+                  <button onclick="setCatChartMetric('value')" id="cat-chart-metric-value"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
+                  <button onclick="setCatChartMetric('count')" id="cat-chart-metric-count"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🔢 件数</button>
+                </div>
+              </div>
+            </div>
+            <div id="categoryChart">
               <!-- JSで生成 -->
             </div>
           </div>
@@ -620,10 +637,12 @@
     let items = [];
     let currentTab = 'list';
     let statusFilter = 'holding'; // 'holding' | 'sold' | 'all'
-    let selectedMonth = 'all';    // 'all' | 1..12
+    let selectedMonth = new Date().getMonth() + 1; // 初期表示は今現在の月（1..12）
     let rewardTypeFilter = 'all'; // 'all' | REWARD_TYPES key
-    let chartType = 'pie';        // 'pie' | 'bar'
-    let chartMetric = 'value';    // 'value' | 'count'
+    let chartType = 'pie';        // 'pie' | 'bar'（権利月別）
+    let chartMetric = 'value';    // 'value' | 'count'（権利月別・優待品別）
+    let catChartType = 'pie';     // 'pie' | 'bar'（ジャンル別）
+    let catChartMetric = 'value'; // 'value' | 'count'（ジャンル別）
     let toastTimer = null;
 
     // =========================================================
@@ -786,7 +805,7 @@
         const mc = MONTH_COLORS[m];
         const isSelected = selectedMonth === m;
         html += `
-          <button onclick="selectMonth(${m})"
+          <button onclick="selectMonth(${m})" ${isSelected ? 'data-active-month="true"' : ''}
             class="shrink-0 px-3 py-2 rounded-2xl text-xs font-extrabold border-2 transition-all active:scale-95 flex items-center gap-1 ${
               isSelected
                 ? `${mc.bg} text-white border-transparent shadow-md`
@@ -801,6 +820,13 @@
       }
 
       container.innerHTML = html;
+    }
+
+    function scrollToActiveMonth() {
+      const activeBtn = document.querySelector('#monthSelector [data-active-month="true"]');
+      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
     }
 
     // =========================================================
@@ -1183,6 +1209,16 @@
       renderStats();
     }
 
+    function setCatChartType(type) {
+      catChartType = type;
+      renderStats();
+    }
+
+    function setCatChartMetric(metric) {
+      catChartMetric = metric;
+      renderStats();
+    }
+
     function buildDonutSvg(segments, centerTop, centerBottom) {
       const valid = segments.filter(s => s.amount > 0);
       const total = valid.reduce((sum, s) => sum + s.amount, 0);
@@ -1258,14 +1294,14 @@
       const holding = items.filter(i => i.status === 'holding');
       const sold = items.filter(i => i.status === 'sold');
       const totalVal = holding.reduce((s, i) => s + (Number(i.value) || 0), 0);
-      const uniqueCodes = new Set(holding.map(i => String(i.code).trim())).size;
+      const uniqueCodes = new Set(holding.map(i => String(i.code).trim()).filter(Boolean));
 
       document.getElementById('statsTotalMoney').textContent = `¥${totalVal.toLocaleString()}`;
       document.getElementById('statsTotalEntries').textContent = `${holding.length}回`;
-      document.getElementById('statsUniqueStocks').textContent = `${uniqueCodes}社`;
+      document.getElementById('statsUniqueStocks').textContent = `${uniqueCodes.size}社`;
       document.getElementById('statsSoldCount').textContent = `${sold.length}件`;
 
-      // トグルボタン見た目更新
+      // トグルボタン見た目更新（権利月別）
       ['pie', 'bar'].forEach(t => {
         const el = document.getElementById(`chart-type-${t}`);
         el.className = chartType === t
@@ -1275,6 +1311,20 @@
       ['value', 'count'].forEach(m => {
         const el = document.getElementById(`chart-metric-${m}`);
         el.className = chartMetric === m
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-amber-500 text-white shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-amber-700';
+      });
+
+      // トグルボタン見た目更新（ジャンル別）
+      ['pie', 'bar'].forEach(t => {
+        const el = document.getElementById(`cat-chart-type-${t}`);
+        el.className = catChartType === t
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-pink text-white shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-pink-500';
+      });
+      ['value', 'count'].forEach(m => {
+        const el = document.getElementById(`cat-chart-metric-${m}`);
+        el.className = catChartMetric === m
           ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-amber-500 text-white shadow-xs'
           : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-amber-700';
       });
@@ -1324,57 +1374,60 @@
                 `;
               }).join('')}
             </div>
-            <p class="text-[10px] text-center text-gray-400">💡 月をタップするとその月の優待リストへ移動します</p>
+            <p class="text-[10px] text-center text-gray-400 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
           </div>
         `;
       } else {
-        const maxMetric = Math.max(1, ...monthRows.map(r => r.metricVal));
+        const maxMonthMetric = Math.max(1, ...monthRows.map(r => r.metricVal));
         monthlyEl.innerHTML = `
           <div class="space-y-2 animate-pop">
             ${monthRows.map(r => {
-              const widthPct = Math.round((r.metricVal / maxMetric) * 100);
+              const widthPct = Math.round((r.metricVal / maxMonthMetric) * 100);
               return `
-                <button onclick="jumpToMonth(${r.month})" class="w-full flex items-center gap-2.5 group text-left active:scale-98 transition">
+                <button onclick="jumpToMonth(${r.month})" class="w-full flex items-center gap-2.5 text-left active:scale-98 transition">
                   <span class="w-9 text-xs font-extrabold text-gray-600 shrink-0">${r.month}月</span>
                   <div class="flex-1 bg-gray-100 h-6 rounded-full overflow-hidden p-0.5">
                     <div class="h-full rounded-full transition-all duration-300" style="width:${r.metricVal > 0 ? Math.max(6, widthPct) : 0}%; background-color:${r.color}"></div>
                   </div>
                   <div class="w-24 text-right shrink-0">
-                    <span class="text-xs font-extrabold text-pop-ink">
+                    <div class="text-xs font-extrabold text-pop-ink leading-tight">
                       ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
-                    </span>
+                    </div>
+                    <div class="text-[10px] font-bold text-gray-400">${r.count}件</div>
                   </div>
                 </button>
               `;
             }).join('')}
+            <p class="text-[10px] text-center text-gray-400 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
           </div>
         `;
       }
 
-      // --- 2. ジャンル別円グラフ ---
+      // --- 2. ジャンル別グラフ（円 / 棒・金額 / 件数対応） ---
       const catEl = document.getElementById('categoryChart');
       const catRows = Object.entries(CATEGORIES).map(([key, cat]) => {
         const list = holding.filter(i => i.category === key);
         const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
-        const metricVal = chartMetric === 'value' ? val : list.length;
+        const metricVal = catChartMetric === 'value' ? val : list.length;
         return { key, ...cat, count: list.length, value: val, metricVal };
       }).filter(r => r.count > 0).sort((a, b) => b.metricVal - a.metricVal);
 
       const catTotalMetric = catRows.reduce((s, r) => s + r.metricVal, 0);
-      const catSegments = catRows.map(r => ({
-        amount: r.metricVal,
-        color: r.hex,
-        title: `${r.label}: ${r.count}件 / ¥${r.value.toLocaleString()}`,
-        onClick: `jumpToCategory('${r.key}')`
-      }));
 
-      catEl.innerHTML = catRows.length === 0
-        ? `<div class="text-center text-xs text-gray-400 py-4">保有中のデータがありません</div>`
-        : `
+      if (catRows.length === 0) {
+        catEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-4">保有中のデータがありません</div>`;
+      } else if (catChartType === 'pie') {
+        const catSegments = catRows.map(r => ({
+          amount: r.metricVal,
+          color: r.hex,
+          title: `${r.label}: ${r.count}件 / ¥${r.value.toLocaleString()}`,
+          onClick: `jumpToCategory('${r.key}')`
+        }));
+        catEl.innerHTML = `
           <div class="space-y-3 animate-pop">
             ${buildDonutSvg(
               catSegments,
-              chartMetric === 'value' ? 'ジャンル別(金額)' : 'ジャンル別(件数)',
+              catChartMetric === 'value' ? 'ジャンル別(金額)' : 'ジャンル別(件数)',
               `${catRows.length}ジャンル`
             )}
             <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1388,15 +1441,44 @@
                       <span class="text-xs font-extrabold text-pop-ink truncate">${r.emoji} ${r.label}</span>
                     </div>
                     <div class="text-right shrink-0">
-                      <div class="text-[11px] font-extrabold text-pop-ink leading-tight">${pct}%</div>
-                      <div class="text-[10px] font-bold text-gray-400">${r.count}件</div>
+                      <div class="text-[11px] font-extrabold text-pop-ink leading-tight">
+                        ${catChartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
+                      </div>
+                      <div class="text-[10px] font-bold text-gray-400">${pct}% (${r.count}件)</div>
                     </div>
                   </button>
                 `;
               }).join('')}
             </div>
+            <p class="text-[10px] text-center text-gray-400 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
           </div>
         `;
+      } else {
+        const maxCatMetric = Math.max(1, ...catRows.map(r => r.metricVal));
+        catEl.innerHTML = `
+          <div class="space-y-2.5 animate-pop">
+            ${catRows.map(r => {
+              const widthPct = Math.round((r.metricVal / maxCatMetric) * 100);
+              const pct = catTotalMetric > 0 ? Math.round((r.metricVal / catTotalMetric) * 100) : 0;
+              return `
+                <button onclick="jumpToCategory('${r.key}')" class="w-full flex items-center gap-2.5 text-left active:scale-98 transition">
+                  <span class="w-20 text-xs font-extrabold text-gray-700 shrink-0 truncate">${r.emoji} ${r.label}</span>
+                  <div class="flex-1 bg-gray-100 h-6 rounded-full overflow-hidden p-0.5">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${r.metricVal > 0 ? Math.max(6, widthPct) : 0}%; background-color:${r.hex}"></div>
+                  </div>
+                  <div class="w-24 text-right shrink-0">
+                    <div class="text-xs font-extrabold text-pop-ink leading-tight">
+                      ${catChartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
+                    </div>
+                    <div class="text-[10px] font-bold text-gray-400">${pct}%</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+            <p class="text-[10px] text-center text-gray-400 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
+          </div>
+        `;
+      }
 
       // --- 3. 優待品別円グラフ ---
       const rewardEl = document.getElementById('rewardTypeChart');
@@ -1648,6 +1730,7 @@
     function init() {
       loadData();
       switchTab('list');
+      setTimeout(scrollToActiveMonth, 60);
     }
 
     window.addEventListener('DOMContentLoaded', init);
