@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ゆーたいポケット 🎁 保有優待管理アプリ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: ポップな丸ゴシック (M PLUS Rounded 1c) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            rounded: ['"M PLUS Rounded 1c"', 'sans-serif'],
+          },
+          colors: {
+            pop: {
+              bg: '#FFF8F3',
+              pink: '#FF6B9D',
+              coral: '#FF8A65',
+              yellow: '#FFD166',
+              mint: '#06D6A0',
+              sky: '#38BDF8',
+              purple: '#A78BFA',
+              ink: '#2D2A32',
+            }
+          },
+          boxShadow: {
+            'pop': '0 6px 20px -4px rgba(255, 107, 157, 0.18)',
+            'card': '0 4px 14px -2px rgba(45, 42, 50, 0.07)',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #FFF8F3;
+      color: #2D2A32;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 横スクロールバーを隠す */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* ポップな背景ドットパターン */
+    .bg-dots {
+      background-image: radial-gradient(#FFD6E4 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+    /* アニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.95) translateY(8px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+    }
+    @keyframes slideUp {
+      0% { transform: translateY(100%); }
+      100% { transform: translateY(0); }
+    }
+    .animate-sheet {
+      animation: slideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-dots min-h-screen flex justify-center">
+  <!-- アプリ全体コンテナ（スマホ最適化） -->
+  <div class="w-full max-w-md min-h-screen bg-pop-bg/90 shadow-2xl flex flex-col relative pb-24">
+
+    <!-- ヘッダー -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-pink-100 px-4 pt-3 pb-3 rounded-b-3xl shadow-sm">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pop-pink to-pop-coral flex items-center justify-center text-xl shadow-md">
+            🎁
+          </div>
+          <div>
+            <h1 class="text-lg font-extrabold tracking-tight text-pop-ink leading-tight">ゆーたいポケット</h1>
+            <p class="text-[11px] font-medium text-pink-500">まいにち楽しい優待管理</p>
+          </div>
+        </div>
+        <!-- サマリーバッジ -->
+        <div class="text-right bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-2xl">
+          <div class="text-[10px] font-bold text-amber-600">保有中の年間優待</div>
+          <div id="headerTotalValue" class="text-sm font-extrabold text-pop-ink">¥0 <span class="text-[10px] font-bold text-gray-500">(0件)</span></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツエリア -->
+    <main class="flex-1 px-4 pt-4">
+
+      <!-- ==================== タブ1: 優待リスト ==================== -->
+      <section id="view-list" class="space-y-4">
+
+        <!-- ステータス切替 & 検索 -->
+        <div class="bg-white p-3 rounded-3xl shadow-card border border-pink-100/80 space-y-3">
+          <!-- 保有 / 売却 / すべて タブ -->
+          <div class="grid grid-cols-3 gap-1.5 bg-pink-50/70 p-1 rounded-2xl">
+            <button onclick="setStatusFilter('holding')" id="status-btn-holding"
+              class="py-2 rounded-xl text-xs font-extrabold transition-all">
+              ✨ 保有中 <span id="count-holding" class="ml-0.5 opacity-80">0</span>
+            </button>
+            <button onclick="setStatusFilter('sold')" id="status-btn-sold"
+              class="py-2 rounded-xl text-xs font-extrabold transition-all">
+              👋 売却済 <span id="count-sold" class="ml-0.5 opacity-80">0</span>
+            </button>
+            <button onclick="setStatusFilter('all')" id="status-btn-all"
+              class="py-2 rounded-xl text-xs font-extrabold transition-all">
+              📦 すべて <span id="count-all" class="ml-0.5 opacity-80">0</span>
+            </button>
+          </div>
+
+          <!-- 検索入力 & カテゴリ絞り込み -->
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm">🔍</span>
+              <input id="searchInput" type="text" placeholder="銘柄名・コード・優待で検索"
+                oninput="renderList()"
+                class="w-full pl-9 pr-3 py-2 text-xs font-medium bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none transition-colors" />
+            </div>
+            <select id="categoryFilter" onchange="renderList()"
+              class="px-2.5 py-2 text-xs font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink rounded-2xl outline-none">
+              <option value="all">全ジャンル</option>
+              <option value="food">🍽️ 飲食</option>
+              <option value="shop">🛒 買物</option>
+              <option value="money">💳 金券</option>
+              <option value="catalog">📖 カタログ</option>
+              <option value="leisure">🎡 レジャー</option>
+              <option value="other">🎁 その他</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 権利月ピルバー（横スクロール） -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-xs font-extrabold text-gray-500">📅 権利月でえらぶ</span>
+            <span class="text-[11px] font-bold text-pink-400">※年2回銘柄は各月に別表示</span>
+          </div>
+          <div id="monthSelector" class="flex gap-2 overflow-x-auto no-scrollbar py-1 px-0.5">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <!-- 優待カード一覧 -->
+        <div id="yutaiListContainer" class="space-y-4 pb-6">
+          <!-- JSで動的生成 -->
+        </div>
+
+      </section>
+
+      <!-- ==================== タブ2: 月別グラフ ==================== -->
+      <section id="view-stats" class="hidden space-y-4 pb-6">
+        <div class="bg-gradient-to-br from-pop-pink to-pop-coral text-white p-5 rounded-3xl shadow-pop">
+          <div class="text-xs font-bold opacity-90">保有中の優待サマリー</div>
+          <div class="mt-1 flex items-baseline gap-2">
+            <span id="statsTotalMoney" class="text-3xl font-extrabold">¥0</span>
+            <span class="text-xs font-bold opacity-90">/ 年間目安</span>
+          </div>
+          <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+              <div class="text-[10px] font-bold opacity-90">優待回数</div>
+              <div id="statsTotalEntries" class="text-base font-extrabold">0回</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+              <div class="text-[10px] font-bold opacity-90">ユニーク銘柄</div>
+              <div id="statsUniqueStocks" class="text-base font-extrabold">0社</div>
+            </div>
+            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+              <div class="text-[10px] font-bold opacity-90">売却済履歴</div>
+              <div id="statsSoldCount" class="text-base font-extrabold">0件</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 月別棒グラフ -->
+        <div class="bg-white p-4 rounded-3xl shadow-card border border-pink-100">
+          <h2 class="text-sm font-extrabold text-pop-ink mb-3 flex items-center gap-1.5">
+            <span>📊</span> 権利月ごとの優待回数 & 金額（保有中）
+          </h2>
+          <div id="monthlyChart" class="space-y-2.5">
+            <!-- JSで生成 -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== タブ3: データ管理 ==================== -->
+      <section id="view-settings" class="hidden space-y-4 pb-6">
+        <div class="bg-white p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
+          <h2 class="text-base font-extrabold text-pop-ink flex items-center gap-2">
+            <span>💾</span> データのバックアップと復元
+          </h2>
+          <p class="text-xs text-gray-500 leading-relaxed">
+            入力した優待データはこのスマホ（ブラウザ）の中に自動保存されます。機種変更や万が一に備えて、JSONデータとしてコピー・保存しておくことができます。
+          </p>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <button onclick="exportData()"
+              class="w-full py-3 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-extrabold text-xs border-2 border-sky-200 flex items-center justify-center gap-2 active:scale-98 transition">
+              <span>📋</span> データをクリップボードにコピー
+            </button>
+            <button onclick="downloadJson()"
+              class="w-full py-3 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-extrabold text-xs border-2 border-emerald-200 flex items-center justify-center gap-2 active:scale-98 transition">
+              <span>⬇️</span> バックアップファイル(.json)を保存
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100 space-y-2">
+            <label class="block text-xs font-extrabold text-gray-600">📥 データを貼り付けて復元</label>
+            <textarea id="importTextarea" rows="3" placeholder="ここにバックアップJSONを貼り付け..."
+              class="w-full p-3 text-xs bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-pop-pink outline-none"></textarea>
+            <button onclick="importDataFromText()"
+              class="w-full py-2.5 rounded-2xl bg-pop-purple text-white font-extrabold text-xs shadow-sm active:scale-98 transition">
+              復元を実行する
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white p-5 rounded-3xl shadow-card border border-rose-100 space-y-3">
+          <h2 class="text-sm font-extrabold text-rose-500 flex items-center gap-1.5">
+            <span>🔄</span> 初期化・リセット
+          </h2>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="askResetSample()"
+              class="py-2.5 px-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 font-extrabold text-xs">
+              初期データに戻す
+            </button>
+            <button onclick="askClearAll()"
+              class="py-2.5 px-3 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 font-extrabold text-xs">
+              すべて消去する
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- フローティング追加ボタン（リスト表示時のみ） -->
+    <button id="fabAdd" onclick="openFormModal()"
+      class="fixed bottom-20 right-5 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-lg shadow-pink-300/60 flex items-center gap-1.5 active:scale-95 transition-transform">
+      <span class="text-lg leading-none">＋</span>
+      <span>優待を追加</span>
+    </button>
+
+    <!-- ボトムナビゲーション -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t-2 border-pink-100 px-6 py-2 flex justify-around items-center z-30 rounded-t-3xl shadow-lg">
+      <button onclick="switchTab('list')" id="nav-list" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
+        <span class="text-xl">🎁</span>
+        <span class="text-[10px] font-extrabold">優待リスト</span>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
+        <span class="text-xl">📊</span>
+        <span class="text-[10px] font-extrabold">月別グラフ</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
+        <span class="text-xl">⚙️</span>
+        <span class="text-[10px] font-extrabold">データ管理</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ==================== 追加・編集モーダル ==================== -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden animate-sheet shadow-2xl">
+      <!-- モーダルヘッダー -->
+      <div class="px-5 py-4 bg-gradient-to-r from-pink-50 to-amber-50 border-b border-pink-100 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-extrabold text-pop-ink">✨ 新しい優待を追加</h3>
+        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-white text-gray-500 font-bold flex items-center justify-center shadow-xs">✕</button>
+      </div>
+
+      <!-- フォーム本体 -->
+      <form id="yutaiForm" onsubmit="handleFormSubmit(event)" class="p-5 overflow-y-auto space-y-4">
+        <input type="hidden" id="editId" />
+
+        <!-- コード & 銘柄名 -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">証券コード</label>
+            <input id="fCode" type="text" required placeholder="8267" maxlength="10"
+              class="w-full px-3 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">銘柄名</label>
+            <input id="fName" type="text" required placeholder="イオン"
+              class="w-full px-3 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none" />
+          </div>
+        </div>
+
+        <!-- ステータス & 株数 -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">保有ステータス</label>
+            <select id="fStatus"
+              class="w-full px-3 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink rounded-2xl outline-none">
+              <option value="holding">✨ 保有中</option>
+              <option value="sold">👋 売却済</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">保有株数</label>
+            <div class="relative">
+              <input id="fShares" type="number" min="1" value="100" required
+                class="w-full pl-3 pr-8 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink rounded-2xl outline-none" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">株</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- カテゴリ選択 -->
+        <div>
+          <label class="block text-[11px] font-extrabold text-gray-500 mb-1.5">ジャンル</label>
+          <div id="categoryPicker" class="grid grid-cols-3 gap-1.5">
+            <!-- JSでボタン生成 -->
+          </div>
+          <input type="hidden" id="fCategory" value="food" />
+        </div>
+
+        <!-- 権利月 & 優待内容 -->
+        <div class="p-3.5 bg-pink-50/60 border-2 border-pink-100 rounded-2xl space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-extrabold text-pink-600 mb-1">権利月</label>
+              <select id="fMonth" required
+                class="w-full px-3 py-2 text-sm font-extrabold bg-white border-2 border-pink-200 rounded-xl outline-none">
+                <option value="1">1月</option><option value="2">2月</option><option value="3" selected>3月</option>
+                <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+                <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-pink-600 mb-1">優待目安額 (円)</label>
+              <input id="fValue" type="number" min="0" step="100" placeholder="3000"
+                class="w-full px-3 py-2 text-sm font-bold bg-white border-2 border-pink-200 rounded-xl outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold text-pink-600 mb-1">優待内容（手動でいつでも変更OK）</label>
+            <textarea id="fContent" rows="2" required placeholder="例：お買物割引券 3,000円分 / QUOカード 1,000円"
+              class="w-full px-3 py-2 text-sm font-medium bg-white border-2 border-pink-200 rounded-xl outline-none"></textarea>
+          </div>
+        </div>
+
+        <!-- 新規追加時のみ：年2回優待の同時登録オプション -->
+        <div id="secondMonthSection" class="p-3.5 bg-sky-50/70 border-2 border-sky-100 rounded-2xl space-y-3">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="fHasSecond" type="checkbox" onchange="toggleSecondMonthFields()"
+              class="w-5 h-5 accent-sky-500 rounded-lg" />
+            <div>
+              <div class="text-xs font-extrabold text-sky-700">🎉 年2回優待（もう1つの月も別々で登録）</div>
+              <div class="text-[10px] text-sky-500 font-medium">3月と9月など、2枚のカードに分けて登録します</div>
+            </div>
+          </label>
+
+          <div id="secondMonthFields" class="hidden space-y-2.5 pt-2 border-t border-sky-200/70">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-extrabold text-sky-700 mb-1">2回目の権利月</label>
+                <select id="fMonth2"
+                  class="w-full px-3 py-2 text-sm font-extrabold bg-white border-2 border-sky-200 rounded-xl outline-none">
+                  <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+                  <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+                  <option value="7">7月</option><option value="8">8月</option><option value="9" selected>9月</option>
+                  <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold text-sky-700 mb-1">2回目の目安額 (円)</label>
+                <input id="fValue2" type="number" min="0" step="100" placeholder="空欄なら1回目と同じ"
+                  class="w-full px-3 py-2 text-sm font-bold bg-white border-2 border-sky-200 rounded-xl outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold text-sky-700 mb-1">2回目の優待内容（空欄なら1回目と同じ）</label>
+              <textarea id="fContent2" rows="2" placeholder="内容が違う場合だけ入力してください"
+                class="w-full px-3 py-2 text-sm font-medium bg-white border-2 border-sky-200 rounded-xl outline-none"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- メモ（長期条件・売却日など） -->
+        <div>
+          <label class="block text-[11px] font-extrabold text-gray-500 mb-1">メモ（長期保有条件・売却メモなど）</label>
+          <input id="fMemo" type="text" placeholder="例：1年以上保有でアップ / NISA口座"
+            class="w-full px-3 py-2.5 text-xs font-medium bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none" />
+        </div>
+
+        <!-- 保存ボタン -->
+        <div class="pt-2 flex gap-2">
+          <button type="button" onclick="closeFormModal()"
+            class="w-1/3 py-3 rounded-2xl bg-gray-100 text-gray-600 font-extrabold text-sm">キャンセル</button>
+          <button type="submit"
+            class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm shadow-md active:scale-98 transition">
+            保存する ✨
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 確認ダイアログ（confirm代替） ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-xs flex items-center justify-center p-5">
+    <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl animate-pop text-center space-y-4">
+      <div id="confirmIcon" class="text-4xl">🤔</div>
+      <div>
+        <h4 id="confirmTitle" class="text-base font-extrabold text-pop-ink">確認</h4>
+        <p id="confirmMessage" class="text-xs text-gray-500 mt-1 leading-relaxed"></p>
+      </div>
+      <div id="confirmActions" class="flex flex-col gap-2 pt-1">
+        <!-- JSでボタンを動的に配置 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-pop-ink text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-lg animate-pop">
+    メッセージ
+  </div>
+
+  <script>
+    // =========================================================
+    // 定数・設定データ
+    // =========================================================
+    const STORAGE_KEY = 'yutai_pocket_data_v2';
+
+    const CATEGORIES = {
+      food:    { label: '飲食',     emoji: '🍽️', bg: 'bg-orange-100', text: 'text-orange-700' },
+      shop:    { label: '買物',     emoji: '🛒', bg: 'bg-pink-100',   text: 'text-pink-700' },
+      money:   { label: '金券',     emoji: '💳', bg: 'bg-amber-100',  text: 'text-amber-700' },
+      catalog: { label: 'カタログ', emoji: '📖', bg: 'bg-purple-100', text: 'text-purple-700' },
+      leisure: { label: 'レジャー', emoji: '🎡', bg: 'bg-sky-100',    text: 'text-sky-700' },
+      other:   { label: 'その他',   emoji: '🎁', bg: 'bg-emerald-100',text: 'text-emerald-700' }
+    };
+
+    // 月ごとのポップなカラー
+    const MONTH_COLORS = {
+      1:  'from-rose-400 to-pink-500',
+      2:  'from-pink-400 to-fuchsia-500',
+      3:  'from-fuchsia-400 to-purple-500',
+      4:  'from-violet-400 to-indigo-500',
+      5:  'from-sky-400 to-blue-500',
+      6:  'from-cyan-400 to-teal-500',
+      7:  'from-emerald-400 to-green-500',
+      8:  'from-lime-400 to-emerald-500',
+      9:  'from-amber-400 to-orange-500',
+      10: 'from-orange-400 to-red-500',
+      11: 'from-red-400 to-rose-500',
+      12: 'from-pink-500 to-rose-500'
+    };
+
+    // 初期保有銘柄データ（Keepメモより全53銘柄・月別延べ83件を登録）
+    const SAMPLE_DATA = [
+      // ==================== 1月 ====================
+      { id: 'init-1-3070', code: '3070', name: 'ジェリービーンズグループ', month: 1, shares: 200, category: 'shop', content: '対象商品1〜2点 ＋ ポイント（20,000〜40,000pt）', value: 20000, status: 'holding', memo: '1月末・7月末。半年未満1点/半年以上2点。1年未満20,000pt/1年以上30,000pt/2年以上40,000pt', updatedAt: '2026-12-09' },
+      { id: 'init-1-3193', code: '3193', name: 'エターナルG', month: 1, shares: 100, category: 'food', content: '食事優待券（電子チケット）500円相当', value: 500, status: 'holding', memo: '1月末・7月末（年間1,000円相当）。7月末は1年以上で5%割引券4枚あり', updatedAt: '2026-12-09' },
+
+      // ==================== 2月 ====================
+      { id: 'init-2-3391', code: '3391', name: 'ツルハホールディングス', month: 2, shares: 100, category: 'shop', content: '株主ギフト 5,000円相当', value: 5000, status: 'holding', memo: '2月末', updatedAt: '2026-12-09' },
+      { id: 'init-2-3479', code: '3479', name: 'TKP', month: 2, shares: 100, category: 'leisure', content: '優待券 1,000円券×10枚（10,000円相当）', value: 10000, status: 'holding', memo: '2月末', updatedAt: '2026-12-09' },
+      { id: 'init-2-7689', code: '7689', name: 'コパ・コーポレーション', month: 2, shares: 300, category: 'money', content: 'QUOカードPay 9,000円相当', value: 9000, status: 'holding', memo: '2月末。長期保有者向け（1年以上・初回長期保有なし）', updatedAt: '2026-12-09' },
+      { id: 'init-2-4439', code: '4439', name: '東名', month: 2, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '年4回（2・5・8・11月末／年間4,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-2-3048', code: '3048', name: 'ビックカメラ', month: 2, shares: 100, category: 'shop', content: '買い物優待券 2,000円相当', value: 2000, status: 'holding', memo: '2月末・8月末（2月は2,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-2-3222', code: '3222', name: 'ユナイテッド・スーパーマーケットHD', month: 2, shares: 100, category: 'shop', content: '買い物割引券または優待品（食品等）', value: 0, status: 'holding', memo: '2月末・8月末', updatedAt: '2026-12-09' },
+      { id: 'init-2-7513', code: '7513', name: 'コジマ', month: 2, shares: 100, category: 'shop', content: '買物優待券 2,000円相当（1,000円×2枚）', value: 2000, status: 'holding', memo: '2月末・8月末。1年未満2枚/1年以上3枚/2年以上4枚', updatedAt: '2026-12-09' },
+      { id: 'init-2-3387', code: '3387', name: 'クリエイト・レストランツ', month: 2, shares: 200, category: 'food', content: '優待食事券 3,000円相当', value: 3000, status: 'holding', memo: '2月末・8月末（年間6,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-2-3543', code: '3543', name: 'コメダ', month: 2, shares: 100, category: 'food', content: 'プリペイドカード「KOMECA」チャージ 1,000円相当', value: 1000, status: 'holding', memo: '2月末・8月末（年間2,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-2-6578', code: '6578', name: 'コレックHD', month: 2, shares: 100, category: 'money', content: 'QUOカード 1,000円相当', value: 1000, status: 'holding', memo: '2月末・8月末（年間2,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-2-7357', code: '7357', name: 'ジオコード', month: 2, shares: 200, category: 'money', content: 'デジタルギフト 5,000円相当', value: 5000, status: 'holding', memo: '2月末・8月末（年間10,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-2-8267', code: '8267', name: 'イオン', month: 2, shares: 100, category: 'shop', content: 'オーナーズカード（1%キャッシュバック）＋イオンラウンジ月4回', value: 0, status: 'holding', memo: '2月末・8月末。買物限度額100万円。ラウンジ権利確定月（2月）', updatedAt: '2026-12-09' },
+
+      // ==================== 3月 ====================
+      { id: 'init-3-9663', code: '9663', name: 'ナガワ', month: 3, shares: 100, category: 'money', content: 'デジタルギフトボックス 5,000円相当', value: 5000, status: 'holding', memo: '3月末。1年未満5,000円/1年以上20,000円/3年以上30,000円', updatedAt: '2026-12-09' },
+      { id: 'init-3-9432', code: '9432', name: 'NTT', month: 3, shares: 100, category: 'money', content: 'dポイント付与（2年到達1,500pt / 5年到達3,000pt）', value: 1500, status: 'holding', memo: '3月末。保有期間2年・5年到達時', updatedAt: '2026-12-09' },
+      { id: 'init-3-8104', code: '8104', name: 'クワザワHD', month: 3, shares: 100, category: 'money', content: 'QUOカード 1,000円相当', value: 1000, status: 'holding', memo: '3月末。1年以上1,000円/3年以上2,000円（初回長期保有なし）', updatedAt: '2026-12-09' },
+      { id: 'init-3-5949', code: '5949', name: 'ユニプレス', month: 3, shares: 100, category: 'catalog', content: '商品カタログ（1年以上1,500pt / 2年以上2,000pt / 3年以上3,000pt）', value: 1500, status: 'holding', memo: '3月末', updatedAt: '2026-12-09' },
+      { id: 'init-3-7294', code: '7294', name: 'ヨロズ', month: 3, shares: 100, category: 'catalog', content: '株主優待商品またはQUOカード 1,000円相当', value: 1000, status: 'holding', memo: '3月末。1年未満1,000円/1年以上2,000円/3年以上3,000円', updatedAt: '2026-12-09' },
+      { id: 'init-3-9991', code: '9991', name: 'ジェコス', month: 3, shares: 100, category: 'money', content: 'デジタルギフト「giftee Box」2,000ポイント', value: 2000, status: 'holding', memo: '3月末。1年以上2,000pt/3年以上3,000pt（初回長期保有なし）', updatedAt: '2026-12-09' },
+      { id: 'init-3-8698', code: '8698', name: 'マネックスグループ', month: 3, shares: 1, category: 'money', content: 'マネックスポイント付与 50ポイント', value: 50, status: 'holding', memo: '3月末・9月末（1株以上）', updatedAt: '2026-12-09' },
+      { id: 'init-3-1822', code: '1822', name: '大豊建設', month: 3, shares: 100, category: 'money', content: 'オリジナルQUOカード 500円相当', value: 500, status: 'holding', memo: '3月末・9月末。1年未満500円/1年以上1,000円/3年以上1,500円', updatedAt: '2026-12-09' },
+      { id: 'init-3-9434', code: '9434', name: 'ソフトバンク', month: 3, shares: 100, category: 'money', content: 'PayPayマネーライト 1,000円相当', value: 1000, status: 'holding', memo: '3月末・9月末。1年以上保有（年間合計2,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-3-3088', code: '3088', name: 'マツキヨココカラ＆カンパニー', month: 3, shares: 100, category: 'shop', content: '自社グループ店舗ポイント 2,000ポイント', value: 2000, status: 'holding', memo: '3月末・9月末', updatedAt: '2026-12-09' },
+      { id: 'init-3-3167', code: '3167', name: 'TOKAIホールディングス', month: 3, shares: 100, category: 'catalog', content: '飲料水（アクア商品2,170円相当）またはQUO・食事券・TLCポイント等から選択', value: 2170, status: 'holding', memo: '3月末・9月末。TLCポイントはWAONポイントに交換可', updatedAt: '2026-12-09' },
+      { id: 'init-3-9831', code: '9831', name: 'ヤマダホールディングス', month: 3, shares: 100, category: 'shop', content: '自社店舗買い物優待券（割引券）500円分', value: 500, status: 'holding', memo: '3月末・9月末（3月500円・9月1,000円）。1,000円以上につき1枚500円使用可', updatedAt: '2026-12-09' },
+      { id: 'init-3-7539', code: '7539', name: 'アイナボHD', month: 3, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '3月末・9月末（年間2,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-3-3561', code: '3561', name: '力の源ホールディングス', month: 3, shares: 100, category: 'food', content: '株主優待券（電子カード・ECクーポン）2,000円相当', value: 2000, status: 'holding', memo: '3月末・9月末。1年未満2,000円/1年以上4,000円', updatedAt: '2026-12-09' },
+      { id: 'init-3-8282', code: '8282', name: 'ケーズホールディングス', month: 3, shares: 100, category: 'shop', content: '買物優待券 1,000円相当（1枚）', value: 1000, status: 'holding', memo: '3月末・9月末。1年未満1枚（年間2枚）/1年以上2枚（年間4枚）', updatedAt: '2026-12-09' },
+      { id: 'init-3-6240', code: '6240', name: 'ヤマシンフィルタ', month: 3, shares: 200, category: 'money', content: 'QUOカード 500円相当', value: 500, status: 'holding', memo: '3月末・9月末。3年未満500円（年間1,000円）/3年以上1,000円（年間2,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-3-7412', code: '7412', name: 'アトム', month: 3, shares: 100, category: 'food', content: '優待ポイント 500ポイント', value: 500, status: 'holding', memo: '3月末・9月末（年間1,000ポイント）', updatedAt: '2026-12-09' },
+      { id: 'init-3-247A', code: '247A', name: 'Aiロボティクス', month: 3, shares: 100, category: 'other', content: '自社製品（美容液・アイセラム等の化粧品セット）約13,000円相当', value: 13000, status: 'holding', memo: '3月末・9月末。6ヵ月以上保有（長期保有者向け）', updatedAt: '2026-12-09' },
+
+      // ==================== 4月 ====================
+      { id: 'init-4-9279', code: '9279', name: 'ギフトホールディングス', month: 4, shares: 100, category: 'food', content: '自社グループポイント 1,000ポイント', value: 1000, status: 'holding', memo: '4月末・10月末。1年未満1,000pt（年間2,000pt）/1年以上2,000pt（年間4,000pt）', updatedAt: '2026-12-09' },
+
+      // ==================== 5月 ====================
+      { id: 'init-5-3645', code: '3645', name: 'メディカルネット', month: 5, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '5月末。1年以上保有（長期保有者向け）', updatedAt: '2026-12-09' },
+      { id: 'init-5-2678', code: '2678', name: 'アスクル', month: 5, shares: 100, category: 'shop', content: 'LOHACO割引クーポン 計2,000円分', value: 2000, status: 'holding', memo: '5月末・11月末。501円以上の商品につき500円券1枚', updatedAt: '2026-12-09' },
+      { id: 'init-5-4439', code: '4439', name: '東名', month: 5, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '年4回（2・5・8・11月末／年間4,000円）', updatedAt: '2026-12-09' },
+
+      // ==================== 6月 ====================
+      { id: 'init-6-3660', code: '3660', name: 'アイスタイル', month: 6, shares: 100, category: 'shop', content: '@cosmeショッピング・店舗での買物割引券', value: 0, status: 'holding', memo: '6月末', updatedAt: '2026-12-09' },
+      { id: 'init-6-3053', code: '3053', name: 'ペッパーフードサービス', month: 6, shares: 100, category: 'food', content: '食事券 5,000円分', value: 5000, status: 'holding', memo: '6月末・12月末', updatedAt: '2026-12-09' },
+      { id: 'init-6-2752', code: '2752', name: 'フジオフードG本社', month: 6, shares: 100, category: 'food', content: '食事券（3,000円分等）または自社関連商品', value: 3000, status: 'holding', memo: '6月末・12月末', updatedAt: '2026-12-09' },
+      { id: 'init-6-3962', code: '3962', name: 'チェンジHD', month: 6, shares: 300, category: 'money', content: 'デジタルギフト 7,500円相当', value: 7500, status: 'holding', memo: '6月末・12月末。1年未満7,500円/1年以上8,500円/2年以上10,000円', updatedAt: '2026-12-09' },
+
+      // ==================== 7月 ====================
+      { id: 'init-7-3418', code: '3418', name: 'バルニバービ', month: 7, shares: 100, category: 'food', content: '電子チケット 3,000円相当', value: 3000, status: 'holding', memo: '7月末', updatedAt: '2026-12-09' },
+      { id: 'init-7-3070', code: '3070', name: 'ジェリービーンズグループ', month: 7, shares: 200, category: 'shop', content: '対象商品1〜2点 ＋ ポイント（20,000〜40,000pt）', value: 20000, status: 'holding', memo: '1月末・7月末。半年未満1点/半年以上2点。1年未満20,000pt/1年以上30,000pt/2年以上40,000pt', updatedAt: '2026-12-09' },
+      { id: 'init-7-3193', code: '3193', name: 'エターナルG', month: 7, shares: 100, category: 'food', content: '食事優待券（電子チケット）500円相当 ＋ 5%割引券4枚（1年以上）', value: 500, status: 'holding', memo: '1月末・7月末（年間1,000円相当）。7月末は1年以上で5%割引優待券4枚', updatedAt: '2026-12-09' },
+
+      // ==================== 8月 ====================
+      { id: 'init-8-7085', code: '7085', name: 'カーブス', month: 8, shares: 100, category: 'money', content: 'QUOカードまたは電子マネー・定期商品 1,000円相当', value: 1000, status: 'holding', memo: '8月末。1年未満1,000円/1年以上1,500円/3年以上2,000円', updatedAt: '2026-12-09' },
+      { id: 'init-8-9326', code: '9326', name: '関通', month: 8, shares: 100, category: 'money', content: 'Amazonギフトカード（ポイント）3,000ポイント', value: 3000, status: 'holding', memo: '8月末。長期保有者向け（1年以上3,000pt/2年以上5,000pt）', updatedAt: '2026-12-09' },
+      { id: 'init-8-4439', code: '4439', name: '東名', month: 8, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '年4回（2・5・8・11月末／年間4,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-8-3048', code: '3048', name: 'ビックカメラ', month: 8, shares: 100, category: 'shop', content: '買い物優待券 1,000円相当', value: 1000, status: 'holding', memo: '2月末・8月末。8月は1年未満1,000円/1年以上2,000円/2年以上3,000円', updatedAt: '2026-12-09' },
+      { id: 'init-8-3222', code: '3222', name: 'ユナイテッド・スーパーマーケットHD', month: 8, shares: 100, category: 'shop', content: '買い物割引券または優待品（食品等）', value: 0, status: 'holding', memo: '2月末・8月末', updatedAt: '2026-12-09' },
+      { id: 'init-8-7513', code: '7513', name: 'コジマ', month: 8, shares: 100, category: 'shop', content: '買物優待券 2,000円相当（1,000円×2枚）', value: 2000, status: 'holding', memo: '2月末・8月末。1年未満2枚/1年以上3枚/2年以上4枚', updatedAt: '2026-12-09' },
+      { id: 'init-8-3387', code: '3387', name: 'クリエイト・レストランツ', month: 8, shares: 200, category: 'food', content: '優待食事券 3,000円相当', value: 3000, status: 'holding', memo: '2月末・8月末（年間6,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-8-3543', code: '3543', name: 'コメダ', month: 8, shares: 100, category: 'food', content: 'プリペイドカード「KOMECA」チャージ 1,000円相当', value: 1000, status: 'holding', memo: '2月末・8月末（年間2,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-8-6578', code: '6578', name: 'コレックHD', month: 8, shares: 100, category: 'money', content: 'QUOカード 1,000円相当', value: 1000, status: 'holding', memo: '2月末・8月末（年間2,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-8-7357', code: '7357', name: 'ジオコード', month: 8, shares: 200, category: 'money', content: 'デジタルギフト 5,000円相当', value: 5000, status: 'holding', memo: '2月末・8月末（年間10,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-8-8267', code: '8267', name: 'イオン', month: 8, shares: 100, category: 'shop', content: 'オーナーズカード（1%キャッシュバック）', value: 0, status: 'holding', memo: '2月末・8月末。買物限度額100万円', updatedAt: '2026-12-09' },
+
+      // ==================== 9月 ====================
+      { id: 'init-9-7646', code: '7646', name: 'PLANT', month: 9, shares: 100, category: 'shop', content: 'お買い物券または自社ECサイト 1,000円相当', value: 1000, status: 'holding', memo: '9月末。1年以上1,000円/3年以上2,000円', updatedAt: '2026-12-09' },
+      { id: 'init-9-3461', code: '3461', name: 'パルマ', month: 9, shares: 100, category: 'money', content: 'QUOカード 1,000円相当', value: 1000, status: 'holding', memo: '9月末。1年未満1,000円/1年以上2,000円', updatedAt: '2026-12-09' },
+      { id: 'init-9-7241', code: '7241', name: 'フタバ産業', month: 9, shares: 100, category: 'money', content: 'QUOカード 1,000円相当', value: 1000, status: 'holding', memo: '9月末。1年以上1,000円/3年以上2,000円（初回長期保有なし）', updatedAt: '2026-12-09' },
+      { id: 'init-9-8698', code: '8698', name: 'マネックスグループ', month: 9, shares: 1, category: 'money', content: 'マネックスポイント付与 50ポイント', value: 50, status: 'holding', memo: '3月末・9月末（1株以上）', updatedAt: '2026-12-09' },
+      { id: 'init-9-1822', code: '1822', name: '大豊建設', month: 9, shares: 100, category: 'money', content: 'オリジナルQUOカード 500円相当', value: 500, status: 'holding', memo: '3月末・9月末。1年未満500円/1年以上1,000円/3年以上1,500円', updatedAt: '2026-12-09' },
+      { id: 'init-9-9434', code: '9434', name: 'ソフトバンク', month: 9, shares: 100, category: 'money', content: 'PayPayマネーライト 1,000円相当', value: 1000, status: 'holding', memo: '3月末・9月末。1年以上保有（年間合計2,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-9-3088', code: '3088', name: 'マツキヨココカラ＆カンパニー', month: 9, shares: 100, category: 'shop', content: '自社グループ店舗ポイント 2,000ポイント', value: 2000, status: 'holding', memo: '3月末・9月末', updatedAt: '2026-12-09' },
+      { id: 'init-9-3167', code: '3167', name: 'TOKAIホールディングス', month: 9, shares: 100, category: 'catalog', content: 'アクア商品2,170円 / QUO500円 / 食事券1,000円 / TLCポイント1,000円 / LIBMO割引から選択', value: 2170, status: 'holding', memo: '3月末・9月末。TLCポイントはWAONポイントに交換可', updatedAt: '2026-12-09' },
+      { id: 'init-9-9831', code: '9831', name: 'ヤマダホールディングス', month: 9, shares: 100, category: 'shop', content: '自社店舗買い物優待券（割引券）1,000円分', value: 1000, status: 'holding', memo: '3月末・9月末（3月500円・9月1,000円）。1,000円以上につき1枚500円使用可', updatedAt: '2026-12-09' },
+      { id: 'init-9-7539', code: '7539', name: 'アイナボHD', month: 9, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '3月末・9月末（年間2,000円相当）', updatedAt: '2026-12-09' },
+      { id: 'init-9-3561', code: '3561', name: '力の源ホールディングス', month: 9, shares: 100, category: 'food', content: '株主優待券（電子カード・ECクーポン）2,000円相当', value: 2000, status: 'holding', memo: '3月末・9月末。1年未満2,000円/1年以上4,000円', updatedAt: '2026-12-09' },
+      { id: 'init-9-8282', code: '8282', name: 'ケーズホールディングス', month: 9, shares: 100, category: 'shop', content: '買物優待券 1,000円相当（1枚）', value: 1000, status: 'holding', memo: '3月末・9月末。1年未満1枚（年間2枚）/1年以上2枚（年間4枚）', updatedAt: '2026-12-09' },
+      { id: 'init-9-6240', code: '6240', name: 'ヤマシンフィルタ', month: 9, shares: 200, category: 'money', content: 'QUOカード 500円相当', value: 500, status: 'holding', memo: '3月末・9月末。3年未満500円（年間1,000円）/3年以上1,000円（年間2,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-9-7412', code: '7412', name: 'アトム', month: 9, shares: 100, category: 'food', content: '優待ポイント 500ポイント', value: 500, status: 'holding', memo: '3月末・9月末（年間1,000ポイント）', updatedAt: '2026-12-09' },
+      { id: 'init-9-247A', code: '247A', name: 'Aiロボティクス', month: 9, shares: 100, category: 'other', content: '自社製品（美容液・アイセラム等の化粧品セット）約13,000円相当', value: 13000, status: 'holding', memo: '3月末・9月末。6ヵ月以上保有（2026年9月実績：生VC美白美容液等）', updatedAt: '2026-12-09' },
+
+      // ==================== 10月 ====================
+      { id: 'init-10-9279', code: '9279', name: 'ギフトホールディングス', month: 10, shares: 100, category: 'food', content: '自社グループポイント 1,000ポイント', value: 1000, status: 'holding', memo: '4月末・10月末。1年未満1,000pt（年間2,000pt）/1年以上2,000pt（年間4,000pt）', updatedAt: '2026-12-09' },
+
+      // ==================== 11月 ====================
+      { id: 'init-11-2796', code: '2796', name: 'ファマライズ', month: 11, shares: 100, category: 'catalog', content: '自社グループ商品（ハミガキ粉・備蓄品・商品券2,500円相当から選択）', value: 2500, status: 'holding', memo: '11月末。1年以上保有株主向け', updatedAt: '2026-12-09' },
+      { id: 'init-11-5527', code: '5527', name: 'プロパテクノ', month: 11, shares: 300, category: 'money', content: '電子ギフト 6,000円相当', value: 6000, status: 'holding', memo: '11月末', updatedAt: '2026-12-09' },
+      { id: 'init-11-5341', code: '5341', name: 'アサヒエイト', month: 11, shares: 100, category: 'money', content: '電子ギフト 500円相当', value: 500, status: 'holding', memo: '11月末', updatedAt: '2026-12-09' },
+      { id: 'init-11-4439', code: '4439', name: '東名', month: 11, shares: 100, category: 'money', content: 'デジタルギフト 1,000円相当', value: 1000, status: 'holding', memo: '年4回（2・5・8・11月末／年間4,000円）', updatedAt: '2026-12-09' },
+      { id: 'init-11-2678', code: '2678', name: 'アスクル', month: 11, shares: 100, category: 'shop', content: 'LOHACO割引クーポン 計2,000円分', value: 2000, status: 'holding', memo: '5月末・11月末。501円以上の商品につき500円券1枚', updatedAt: '2026-12-09' },
+
+      // ==================== 12月 ====================
+      { id: 'init-12-5590', code: '5590', name: 'ネットスターズ', month: 12, shares: 100, category: 'money', content: 'デジタルギフト 2,000円相当', value: 2000, status: 'holding', memo: '12月末。1年以上保有（初回長期保有なし）', updatedAt: '2026-12-09' },
+      { id: 'init-12-7782', code: '7782', name: 'シンシア', month: 12, shares: 100, category: 'shop', content: '公式割引券4枚（10,000円以上購入で3,000円割引）', value: 0, status: 'holding', memo: '12月末。2026年12月期は1年未満も特例適用。200株1年以上でデジタルギフト1,000円/3年以上3,000円', updatedAt: '2026-12-09' },
+      { id: 'init-12-6533', code: '6533', name: 'オーケストラ', month: 12, shares: 200, category: 'money', content: 'デジタルギフト 15,000円相当', value: 15000, status: 'holding', memo: '12月末。1年未満15,000円/1年以上16,500円', updatedAt: '2026-12-09' },
+      { id: 'init-12-9973', code: '9973', name: 'KOZOHD', month: 12, shares: 100, category: 'food', content: '優待券（アプリ）500円相当', value: 500, status: 'holding', memo: '12月末', updatedAt: '2026-12-09' },
+      { id: 'init-12-6099', code: '6099', name: 'エラン', month: 12, shares: 300, category: 'money', content: 'デジタルギフト 5,000円相当', value: 5000, status: 'holding', memo: '12月末。1年以上保有（初回長期保有なし）', updatedAt: '2026-12-09' },
+      { id: 'init-12-3053', code: '3053', name: 'ペッパーフードサービス', month: 12, shares: 100, category: 'food', content: '食事券 5,000円分', value: 5000, status: 'holding', memo: '6月末・12月末', updatedAt: '2026-12-09' },
+      { id: 'init-12-2752', code: '2752', name: 'フジオフードG本社', month: 12, shares: 100, category: 'food', content: '食事券（3,000円分等）または自社関連商品', value: 3000, status: 'holding', memo: '6月末・12月末', updatedAt: '2026-12-09' },
+      { id: 'init-12-3962', code: '3962', name: 'チェンジHD', month: 12, shares: 300, category: 'money', content: 'デジタルギフト 7,500円相当', value: 7500, status: 'holding', memo: '6月末・12月末。1年未満7,500円/1年以上8,500円/2年以上10,000円', updatedAt: '2026-12-09' }
+    ];
+
+    // =========================================================
+    // アプリ状態
+    // =========================================================
+    let items = [];
+    let currentTab = 'list';
+    let statusFilter = 'holding'; // 'holding' | 'sold' | 'all'
+    let selectedMonth = 'all';    // 'all' | 1..12
+
+    // =========================================================
+    // 初期化 & データ永続化
+    // =========================================================
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            items = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('データ読み込み失敗:', e);
+      }
+      // 初回はサンプルデータをセット
+      items = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      saveData();
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+      } catch (e) {
+        console.error('データ保存失敗:', e);
+        showToast('データの保存に失敗しました');
+      }
+    }
+
+    function generateId() {
+      return 'yt-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
+    }
+
+    function todayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    // =========================================================
+    // UI 描画
+    // =========================================================
+    function renderAll() {
+      updateHeaderSummary();
+      updateStatusTabs();
+      renderMonthSelector();
+      renderList();
+      if (currentTab === 'stats') {
+        renderStats();
+      }
+    }
+
+    function updateHeaderSummary() {
+      const holdingItems = items.filter(i => i.status === 'holding');
+      const totalVal = holdingItems.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+      document.getElementById('headerTotalValue').innerHTML =
+        `¥${totalVal.toLocaleString()} <span class="text-[10px] font-bold text-gray-500">(${holdingItems.length}件)</span>`;
+    }
+
+    function updateStatusTabs() {
+      const countHolding = items.filter(i => i.status === 'holding').length;
+      const countSold = items.filter(i => i.status === 'sold').length;
+      document.getElementById('count-holding').textContent = countHolding;
+      document.getElementById('count-sold').textContent = countSold;
+      document.getElementById('count-all').textContent = items.length;
+
+      ['holding', 'sold', 'all'].forEach(st => {
+        const btn = document.getElementById(`status-btn-${st}`);
+        if (st === statusFilter) {
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all bg-white text-pop-pink shadow-sm';
+        } else {
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all text-gray-500 hover:text-pop-ink';
+        }
+      });
+    }
+
+    function setStatusFilter(st) {
+      statusFilter = st;
+      renderAll();
+    }
+
+    function selectMonth(m) {
+      selectedMonth = m;
+      renderMonthSelector();
+      renderList();
+    }
+
+    // 権利月セレクターの描画
+    function renderMonthSelector() {
+      const container = document.getElementById('monthSelector');
+      const baseItems = items.filter(i => statusFilter === 'all' || i.status === statusFilter);
+
+      let html = '';
+      // 「全月」ボタン
+      const allActive = selectedMonth === 'all';
+      html += `
+        <button onclick="selectMonth('all')"
+          class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold transition-all flex items-center gap-1 border-2 ${
+            allActive
+              ? 'bg-pop-ink text-white border-pop-ink shadow-md scale-105'
+              : 'bg-white text-gray-600 border-pink-100'
+          }">
+          <span>全月</span>
+          <span class="px-1.5 py-0.5 rounded-full text-[10px] ${allActive ? 'bg-white/20 text-white' : 'bg-pink-50 text-pink-500'}">${baseItems.length}</span>
+        </button>
+      `;
+
+      // 1月〜12月ボタン
+      for (let m = 1; m <= 12; m++) {
+        const cnt = baseItems.filter(i => Number(i.month) === m).length;
+        const active = selectedMonth === m;
+        html += `
+          <button onclick="selectMonth(${m})"
+            class="shrink-0 px-3 py-2 rounded-2xl text-xs font-extrabold transition-all flex items-center gap-1 border-2 ${
+              active
+                ? `bg-gradient-to-r ${MONTH_COLORS[m]} text-white border-transparent shadow-md scale-105`
+                : cnt > 0
+                  ? 'bg-white text-pop-ink border-pink-100'
+                  : 'bg-white/60 text-gray-400 border-gray-100'
+            }">
+            <span>${m}月</span>
+            ${cnt > 0 ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] ${active ? 'bg-white/25 text-white' : 'bg-pink-100 text-pink-600'}">${cnt}</span>` : ''}
+          </button>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    // 優待リストの描画
+    function renderList() {
+      const container = document.getElementById('yutaiListContainer');
+      const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const catFilter = document.getElementById('categoryFilter').value;
+
+      // フィルタリング
+      let filtered = items.filter(item => {
+        if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+        if (selectedMonth !== 'all' && Number(item.month) !== selectedMonth) return false;
+        if (catFilter !== 'all' && item.category !== catFilter) return false;
+        if (keyword) {
+          const target = `${item.code} ${item.name} ${item.content} ${item.memo || ''}`.toLowerCase();
+          if (!target.includes(keyword)) return false;
+        }
+        return true;
+      });
+
+      // 同じ銘柄コードが何ヶ月あるかカウント（年2回バッジ用）
+      const codeMonthCount = {};
+      items.forEach(i => {
+        if (i.status === 'holding') {
+          codeMonthCount[i.code] = (codeMonthCount[i.code] || 0) + 1;
+        }
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border-2 border-dashed border-pink-200 space-y-2 animate-pop">
+            <div class="text-4xl">🎈</div>
+            <div class="text-sm font-extrabold text-pop-ink">該当する優待がありません</div>
+            <p class="text-xs text-gray-400">右下の「＋ 優待を追加」から<br>お気に入りの銘柄を登録してみよう！</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 月ごとにグルーピングして表示（全月表示でも月別見出しが出てわかりやすい）
+      const grouped = {};
+      filtered.forEach(item => {
+        const m = Number(item.month);
+        if (!grouped[m]) grouped[m] = [];
+        grouped[m].push(item);
+      });
+
+      const sortedMonths = Object.keys(grouped).map(Number).sort((a, b) => a - b);
+
+      let html = '';
+      sortedMonths.forEach(m => {
+        const list = grouped[m].sort((a, b) => String(a.code).localeCompare(String(b.code)));
+        const monthTotal = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+
+        html += `
+          <div class="space-y-2.5">
+            <!-- 月見出し -->
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white bg-gradient-to-r ${MONTH_COLORS[m]} shadow-xs">
+                  ${m}月権利
+                </span>
+                <span class="text-xs font-bold text-gray-400">${list.length}件</span>
+              </div>
+              <span class="text-xs font-extrabold text-amber-600 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                計 ¥${monthTotal.toLocaleString()}
+              </span>
+            </div>
+        `;
+
+        list.forEach(item => {
+          const cat = CATEGORIES[item.category] || CATEGORIES.other;
+          const isSold = item.status === 'sold';
+          const isMulti = !isSold && codeMonthCount[item.code] >= 2;
+
+          html += `
+            <div class="bg-white rounded-3xl p-4 shadow-card border-2 ${isSold ? 'border-gray-200 opacity-80' : 'border-pink-100/80'} space-y-3 animate-pop">
+              <!-- 上段：銘柄情報 & ステータス -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5 min-w-0">
+                  <div class="w-11 h-11 shrink-0 rounded-2xl ${cat.bg} flex items-center justify-center text-xl">
+                    ${cat.emoji}
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[11px] font-extrabold text-gray-400 bg-gray-100 px-2 py-0.5 rounded-lg">${escapeHtml(item.code)}</span>
+                      ${isMulti ? `<span class="text-[10px] font-extrabold text-sky-600 bg-sky-50 border border-sky-200 px-1.5 py-0.5 rounded-lg">年${codeMonthCount[item.code]}回</span>` : ''}
+                      <span class="text-[10px] font-bold ${cat.bg} ${cat.text} px-1.5 py-0.5 rounded-lg">${cat.label}</span>
+                    </div>
+                    <h3 class="text-base font-extrabold text-pop-ink truncate mt-0.5">${escapeHtml(item.name)}</h3>
+                  </div>
+                </div>
+
+                <!-- ステータスバッジ -->
+                <span class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-extrabold ${
+                  isSold
+                    ? 'bg-gray-100 text-gray-500 border border-gray-200'
+                    : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
+                }">
+                  ${isSold ? '👋 売却済' : '✨ 保有中'}
+                </span>
+              </div>
+
+              <!-- 中段：優待内容ボックス -->
+              <div class="bg-pop-bg rounded-2xl p-3 border border-pink-100/60 space-y-1.5">
+                <div class="text-sm font-bold text-pop-ink leading-snug">
+                  ${escapeHtml(item.content)}
+                </div>
+                <div class="flex items-center justify-between text-xs pt-1">
+                  <span class="font-bold text-gray-500">📦 ${Number(item.shares || 0).toLocaleString()}株</span>
+                  <span class="font-extrabold text-pop-pink">目安 ¥${Number(item.value || 0).toLocaleString()}</span>
+                </div>
+                ${item.memo ? `<div class="text-[11px] text-gray-500 pt-1 border-t border-pink-100/60">📝 ${escapeHtml(item.memo)}</div>` : ''}
+              </div>
+
+              <!-- 下段：アクションボタン -->
+              <div class="flex items-center justify-between gap-2 pt-0.5">
+                <button onclick="openEditModal('${item.id}')"
+                  class="flex-1 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 font-extrabold text-xs border border-amber-200 active:scale-95 transition">
+                  ✏️ 内容編集
+                </button>
+                <button onclick="askToggleStatus('${item.id}')"
+                  class="flex-1 py-2 rounded-xl ${
+                    isSold
+                      ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                      : 'bg-sky-50 hover:bg-sky-100 text-sky-700 border-sky-200'
+                  } font-extrabold text-xs border active:scale-95 transition">
+                  ${isSold ? '🔄 再保有する' : '👋 売却にする'}
+                </button>
+                <button onclick="askDelete('${item.id}')" aria-label="削除"
+                  class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-500 font-extrabold text-xs border border-rose-200 active:scale-95 transition">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          `;
+        });
+
+        html += `</div>`;
+      });
+
+      container.innerHTML = html;
+    }
+
+    // =========================================================
+    // 月別グラフ（統計タブ）
+    // =========================================================
+    function renderStats() {
+      const holding = items.filter(i => i.status === 'holding');
+      const sold = items.filter(i => i.status === 'sold');
+      const totalVal = holding.reduce((s, i) => s + (Number(i.value) || 0), 0);
+      const uniqueCodes = new Set(holding.map(i => i.code)).size;
+
+      document.getElementById('statsTotalMoney').textContent = `¥${totalVal.toLocaleString()}`;
+      document.getElementById('statsTotalEntries').textContent = `${holding.length}回`;
+      document.getElementById('statsUniqueStocks').textContent = `${uniqueCodes}社`;
+      document.getElementById('statsSoldCount').textContent = `${sold.length}件`;
+
+      // 月別集計
+      const monthly = [];
+      let maxVal = 1;
+      for (let m = 1; m <= 12; m++) {
+        const list = holding.filter(i => Number(i.month) === m);
+        const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+        if (val > maxVal) maxVal = val;
+        monthly.push({ month: m, count: list.length, value: val });
+      }
+
+      const chartEl = document.getElementById('monthlyChart');
+      chartEl.innerHTML = monthly.map(row => {
+        const pct = row.value > 0 ? Math.max(8, Math.round((row.value / maxVal) * 100)) : 0;
+        return `
+          <div onclick="jumpToMonth(${row.month})" class="cursor-pointer group">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-extrabold text-pop-ink w-10">${row.month}月</span>
+              <div class="flex-1 mx-2 bg-gray-100 h-4 rounded-full overflow-hidden">
+                ${pct > 0 ? `<div class="h-full rounded-full bg-gradient-to-r ${MONTH_COLORS[row.month]} transition-all duration-500" style="width:${pct}%"></div>` : ''}
+              </div>
+              <span class="text-[11px] font-extrabold ${row.count > 0 ? 'text-pop-ink' : 'text-gray-300'} w-24 text-right">
+                ${row.count}件 / ¥${row.value.toLocaleString()}
+              </span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function jumpToMonth(m) {
+      statusFilter = 'holding';
+      selectedMonth = m;
+      switchTab('list');
+    }
+
+    // =========================================================
+    // タブ切替
+    // =========================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      ['list', 'stats', 'settings'].forEach(t => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const navBtn = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          navBtn.className = 'flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl bg-pink-50 text-pop-pink transition';
+        } else {
+          navBtn.className = 'flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl text-gray-400 transition';
+        }
+      });
+      document.getElementById('fabAdd').classList.toggle('hidden', tab !== 'list');
+      renderAll();
+    }
+
+    // =========================================================
+    // 追加・編集モーダル操作
+    // =========================================================
+    function renderCategoryPicker(selectedKey) {
+      document.getElementById('fCategory').value = selectedKey;
+      const picker = document.getElementById('categoryPicker');
+      picker.innerHTML = Object.entries(CATEGORIES).map(([key, cat]) => {
+        const active = key === selectedKey;
+        return `
+          <button type="button" onclick="renderCategoryPicker('${key}')"
+            class="py-2 px-2 rounded-xl text-xs font-extrabold border-2 transition flex items-center justify-center gap-1 ${
+              active
+                ? 'border-pop-pink bg-pink-50 text-pop-pink scale-102'
+                : 'border-gray-100 bg-gray-50 text-gray-500'
+            }">
+            <span>${cat.emoji}</span>
+            <span>${cat.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function openFormModal() {
+      document.getElementById('yutaiForm').reset();
+      document.getElementById('editId').value = '';
+      document.getElementById('modalTitle').textContent = '✨ 新しい優待を追加';
+      document.getElementById('fStatus').value = 'holding';
+      document.getElementById('fShares').value = 100;
+      document.getElementById('fMonth').value = selectedMonth === 'all' ? 3 : selectedMonth;
+      document.getElementById('fMonth2').value = ((Number(document.getElementById('fMonth').value) + 5) % 12) + 1;
+      document.getElementById('secondMonthSection').classList.remove('hidden');
+      document.getElementById('fHasSecond').checked = false;
+      document.getElementById('secondMonthFields').classList.add('hidden');
+      renderCategoryPicker('food');
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function openEditModal(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('editId').value = item.id;
+      document.getElementById('modalTitle').textContent = '✏️ 優待内容を更新';
+      document.getElementById('fCode').value = item.code;
+      document.getElementById('fName').value = item.name;
+      document.getElementById('fStatus').value = item.status;
+      document.getElementById('fShares').value = item.shares;
+      document.getElementById('fMonth').value = item.month;
+      document.getElementById('fValue').value = item.value;
+      document.getElementById('fContent').value = item.content;
+      document.getElementById('fMemo').value = item.memo || '';
+      document.getElementById('secondMonthSection').classList.add('hidden');
+      renderCategoryPicker(item.category || 'other');
+      document.getElementById('formModal').classList.remove('hidden');
+    }
+
+    function closeFormModal() {
+      document.getElementById('formModal').classList.add('hidden');
+    }
+
+    function toggleSecondMonthFields() {
+      const checked = document.getElementById('fHasSecond').checked;
+      document.getElementById('secondMonthFields').classList.toggle('hidden', !checked);
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const code = document.getElementById('fCode').value.trim();
+      const name = document.getElementById('fName').value.trim();
+      const status = document.getElementById('fStatus').value;
+      const shares = Number(document.getElementById('fShares').value) || 100;
+      const category = document.getElementById('fCategory').value;
+      const month = Number(document.getElementById('fMonth').value);
+      const value = Number(document.getElementById('fValue').value) || 0;
+      const content = document.getElementById('fContent').value.trim();
+      const memo = document.getElementById('fMemo').value.trim();
+
+      if (editId) {
+        // 既存データの更新
+        const idx = items.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          items[idx] = {
+            ...items[idx],
+            code, name, status, shares, category, month, value, content, memo,
+            updatedAt: todayStr()
+          };
+          showToast('優待内容を更新しました ✨');
+        }
+      } else {
+        // 新規登録（1回目）
+        items.push({
+          id: generateId(),
+          code, name, status, shares, category, month, value, content, memo,
+          updatedAt: todayStr()
+        });
+
+        // 年2回オプションONなら別カードとして2回目も登録
+        const hasSecond = document.getElementById('fHasSecond').checked;
+        if (hasSecond) {
+          const month2 = Number(document.getElementById('fMonth2').value);
+          const rawVal2 = document.getElementById('fValue2').value;
+          const value2 = rawVal2 !== '' ? Number(rawVal2) : value;
+          const rawContent2 = document.getElementById('fContent2').value.trim();
+          const content2 = rawContent2 || content;
+
+          items.push({
+            id: generateId(),
+            code, name, status, shares, category,
+            month: month2,
+            value: value2,
+            content: content2,
+            memo,
+            updatedAt: todayStr()
+          });
+          showToast(`${month}月と${month2}月の2件を登録しました 🎉`);
+        } else {
+          showToast('新しい優待を追加しました 🎁');
+        }
+      }
+
+      saveData();
+      closeFormModal();
+      renderAll();
+    }
+
+    // =========================================================
+    // 保有 / 売却切替 & 削除（カスタム確認モーダル）
+    // =========================================================
+    function openConfirm({ icon, title, message, buttons }) {
+      document.getElementById('confirmIcon').textContent = icon;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const actionsEl = document.getElementById('confirmActions');
+      actionsEl.innerHTML = '';
+
+      buttons.forEach(btn => {
+        const el = document.createElement('button');
+        el.textContent = btn.label;
+        el.className = btn.className;
+        el.onclick = () => {
+          closeConfirm();
+          if (btn.onClick) btn.onClick();
+        };
+        actionsEl.appendChild(el);
+      });
+
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function askToggleStatus(id) {
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+      const nextStatus = target.status === 'holding' ? 'sold' : 'holding';
+      const sameCodeItems = items.filter(i => i.code === target.code && i.status === target.status);
+
+      // 同じ銘柄コードの別月カードがある場合、まとめて変更するか選べるようにする
+      if (sameCodeItems.length >= 2) {
+        const actionWord = nextStatus === 'sold' ? '売却済' : '保有中';
+        openConfirm({
+          icon: nextStatus === 'sold' ? '👋' : '✨',
+          title: `${target.name}を${actionWord}にしますか？`,
+          message: `この銘柄は別の権利月（計${sameCodeItems.length}件）にも登録されています。`,
+          buttons: [
+            {
+              label: `全${sameCodeItems.length}件まとめて${actionWord}にする`,
+              className: 'w-full py-2.5 rounded-2xl bg-pop-pink text-white font-extrabold text-xs shadow-sm',
+              onClick: () => {
+                sameCodeItems.forEach(i => { i.status = nextStatus; i.updatedAt = todayStr(); });
+                saveData();
+                renderAll();
+                showToast(`${target.name}（${sameCodeItems.length}件）を${actionWord}にしました`);
+              }
+            },
+            {
+              label: `${target.month}月分だけ${actionWord}にする`,
+              className: 'w-full py-2.5 rounded-2xl bg-sky-50 text-sky-700 border border-sky-200 font-extrabold text-xs',
+              onClick: () => {
+                target.status = nextStatus;
+                target.updatedAt = todayStr();
+                saveData();
+                renderAll();
+                showToast(`${target.month}月分を${actionWord}にしました`);
+              }
+            },
+            {
+              label: 'キャンセル',
+              className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-bold text-xs'
+            }
+          ]
+        });
+      } else {
+        target.status = nextStatus;
+        target.updatedAt = todayStr();
+        saveData();
+        renderAll();
+        showToast(nextStatus === 'sold' ? `${target.name}を売却済にしました 👋` : `${target.name}を保有中に戻しました ✨`);
+      }
+    }
+
+    function askDelete(id) {
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+      openConfirm({
+        icon: '🗑️',
+        title: 'この優待を削除しますか？',
+        message: `「${target.name}（${target.month}月権利）」を削除します。この操作は取り消せません。`,
+        buttons: [
+          {
+            label: '削除する',
+            className: 'w-full py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs shadow-sm',
+            onClick: () => {
+              items = items.filter(i => i.id !== id);
+              saveData();
+              renderAll();
+              showToast('削除しました 🗑️');
+            }
+          },
+          {
+            label: 'キャンセル',
+            className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-bold text-xs'
+          }
+        ]
+      });
+    }
+
+    // =========================================================
+    // バックアップ・復元・初期化
+    // =========================================================
+    function exportData() {
+      const json = JSON.stringify(items, null, 2);
+      const temp = document.createElement('textarea');
+      temp.value = json;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('バックアップJSONをコピーしました 📋');
+      } catch (e) {
+        showToast('コピーに失敗しました');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function downloadJson() {
+      try {
+        const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `yutai_pocket_${todayStr()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('バックアップファイルを保存しました ⬇️');
+      } catch (e) {
+        showToast('保存に失敗しました');
+      }
+    }
+
+    function importDataFromText() {
+      const raw = document.getElementById('importTextarea').value.trim();
+      if (!raw) {
+        showToast('JSONデータを貼り付けてください');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) throw new Error('配列ではありません');
+        items = parsed;
+        saveData();
+        document.getElementById('importTextarea').value = '';
+        renderAll();
+        showToast(`${items.length}件のデータを復元しました ✨`);
+      } catch (e) {
+        showToast('JSONの形式が正しくありません');
+      }
+    }
+
+    function askResetSample() {
+      openConfirm({
+        icon: '🎁',
+        title: '初期データに戻しますか？',
+        message: '現在のデータは最初に登録した保有銘柄データ（全53社・83件）に戻ります。',
+        buttons: [
+          {
+            label: '初期データに戻す',
+            className: 'w-full py-2.5 rounded-2xl bg-amber-500 text-white font-extrabold text-xs',
+            onClick: () => {
+              items = JSON.parse(JSON.stringify(SAMPLE_DATA));
+              saveData();
+              renderAll();
+              showToast('初期データに戻しました');
+            }
+          },
+          { label: 'キャンセル', className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-bold text-xs' }
+        ]
+      });
+    }
+
+    function askClearAll() {
+      openConfirm({
+        icon: '⚠️',
+        title: 'すべてのデータを消去しますか？',
+        message: '登録した銘柄がすべて削除され、空の状態になります。',
+        buttons: [
+          {
+            label: 'すべて消去する',
+            className: 'w-full py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs',
+            onClick: () => {
+              items = [];
+              saveData();
+              renderAll();
+              showToast('すべてのデータを消去しました');
+            }
+          },
+          { label: 'キャンセル', className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-bold text-xs' }
+        ]
+      });
+    }
+
+    // =========================================================
+    // ユーティリティ
+    // =========================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 起動処理
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      switchTab('list');
+    });
+  </script>
+</body>
+</html>
