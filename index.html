@@ -167,34 +167,64 @@
 
       <!-- ==================== タブ2: 月別グラフ ==================== -->
       <section id="view-stats" class="hidden space-y-4 md:space-y-0 md:grid md:grid-cols-12 md:gap-5 md:items-start pb-6">
-        <div class="md:col-span-5 bg-gradient-to-br from-pop-pink to-pop-coral text-white p-5 rounded-3xl shadow-pop">
-          <div class="text-xs font-bold opacity-90">保有中の優待サマリー</div>
-          <div class="mt-1 flex items-baseline gap-2">
-            <span id="statsTotalMoney" class="text-3xl font-extrabold">¥0</span>
-            <span class="text-xs font-bold opacity-90">/ 年間目安</span>
+        <!-- 左カラム：サマリー & ジャンル別円グラフ -->
+        <div class="md:col-span-5 space-y-4">
+          <div class="bg-gradient-to-br from-pop-pink to-pop-coral text-white p-5 rounded-3xl shadow-pop">
+            <div class="text-xs font-bold opacity-90">保有中の優待サマリー</div>
+            <div class="mt-1 flex items-baseline gap-2">
+              <span id="statsTotalMoney" class="text-3xl font-extrabold">¥0</span>
+              <span class="text-xs font-bold opacity-90">/ 年間目安</span>
+            </div>
+            <div class="mt-3 grid grid-cols-3 gap-2 text-center">
+              <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+                <div class="text-[10px] font-bold opacity-90">優待回数</div>
+                <div id="statsTotalEntries" class="text-base font-extrabold">0回</div>
+              </div>
+              <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+                <div class="text-[10px] font-bold opacity-90">ユニーク銘柄</div>
+                <div id="statsUniqueStocks" class="text-base font-extrabold">0社</div>
+              </div>
+              <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+                <div class="text-[10px] font-bold opacity-90">売却済履歴</div>
+                <div id="statsSoldCount" class="text-base font-extrabold">0件</div>
+              </div>
+            </div>
           </div>
-          <div class="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
-              <div class="text-[10px] font-bold opacity-90">優待回数</div>
-              <div id="statsTotalEntries" class="text-base font-extrabold">0回</div>
-            </div>
-            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
-              <div class="text-[10px] font-bold opacity-90">ユニーク銘柄</div>
-              <div id="statsUniqueStocks" class="text-base font-extrabold">0社</div>
-            </div>
-            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
-              <div class="text-[10px] font-bold opacity-90">売却済履歴</div>
-              <div id="statsSoldCount" class="text-base font-extrabold">0件</div>
+
+          <!-- ジャンル別円グラフ -->
+          <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100">
+            <h2 class="text-sm font-extrabold text-pop-ink mb-3 flex items-center gap-1.5">
+              <span>🍩</span> ジャンル別の割合（保有中）
+            </h2>
+            <div id="categoryChart">
+              <!-- JSで生成 -->
             </div>
           </div>
         </div>
 
-        <!-- 月別棒グラフ -->
-        <div class="md:col-span-7 bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100">
-          <h2 class="text-sm font-extrabold text-pop-ink mb-3 flex items-center gap-1.5">
-            <span>📊</span> 権利月ごとの優待回数 & 金額（保有中）
-          </h2>
-          <div id="monthlyChart" class="space-y-2.5">
+        <!-- 右カラム：月別グラフ（円グラフ / 棒グラフ切替） -->
+        <div class="md:col-span-7 bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
+              <span>📅</span> 権利月ごとのバランス
+            </h2>
+            <!-- 表示切替ボタン -->
+            <div class="flex items-center gap-1.5">
+              <div class="flex bg-pink-50 p-1 rounded-xl border border-pink-100">
+                <button onclick="setChartType('pie')" id="chart-type-pie"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
+                <button onclick="setChartType('bar')" id="chart-type-bar"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
+              </div>
+              <div class="flex bg-amber-50 p-1 rounded-xl border border-amber-100">
+                <button onclick="setChartMetric('value')" id="chart-metric-value"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
+                <button onclick="setChartMetric('count')" id="chart-metric-count"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🔢 件数</button>
+              </div>
+            </div>
+          </div>
+          <div id="monthlyChart">
             <!-- JSで生成 -->
           </div>
         </div>
@@ -435,12 +465,12 @@
     const STORAGE_KEY = 'yutai_pocket_data_v2';
 
     const CATEGORIES = {
-      food:    { label: '飲食',     emoji: '🍽️', bg: 'bg-orange-100', text: 'text-orange-700' },
-      shop:    { label: '買物',     emoji: '🛒', bg: 'bg-pink-100',   text: 'text-pink-700' },
-      money:   { label: '金券',     emoji: '💳', bg: 'bg-amber-100',  text: 'text-amber-700' },
-      catalog: { label: 'カタログ', emoji: '📖', bg: 'bg-purple-100', text: 'text-purple-700' },
-      leisure: { label: 'レジャー', emoji: '🎡', bg: 'bg-sky-100',    text: 'text-sky-700' },
-      other:   { label: 'その他',   emoji: '🎁', bg: 'bg-emerald-100',text: 'text-emerald-700' }
+      food:    { label: '飲食',     emoji: '🍽️', bg: 'bg-orange-100', text: 'text-orange-700', hex: '#FB923C' },
+      shop:    { label: '買物',     emoji: '🛒', bg: 'bg-pink-100',   text: 'text-pink-700',   hex: '#F472B6' },
+      money:   { label: '金券',     emoji: '💳', bg: 'bg-amber-100',  text: 'text-amber-700',  hex: '#FBBF24' },
+      catalog: { label: 'カタログ', emoji: '📖', bg: 'bg-purple-100', text: 'text-purple-700', hex: '#A78BFA' },
+      leisure: { label: 'レジャー', emoji: '🎡', bg: 'bg-sky-100',    text: 'text-sky-700',    hex: '#38BDF8' },
+      other:   { label: 'その他',   emoji: '🎁', bg: 'bg-emerald-100',text: 'text-emerald-700',hex: '#34D399' }
     };
 
     // 月ごとのポップなカラー
@@ -459,6 +489,22 @@
       12: 'from-pink-500 to-rose-500'
     };
 
+    // 円グラフ用の月別HEXカラー
+    const MONTH_HEX = {
+      1:  '#FB7185',
+      2:  '#F472B6',
+      3:  '#C084FC',
+      4:  '#818CF8',
+      5:  '#38BDF8',
+      6:  '#2DD4BF',
+      7:  '#34D399',
+      8:  '#A3E635',
+      9:  '#FBBF24',
+      10: '#FB923C',
+      11: '#F87171',
+      12: '#EC4899'
+    };
+
     // GitHub公開用：初期データは空っぽ（自分のスマホ上で「復元」から読み込みます）
     const SAMPLE_DATA = [];
 
@@ -469,6 +515,8 @@
     let currentTab = 'list';
     let statusFilter = 'holding'; // 'holding' | 'sold' | 'all'
     let selectedMonth = 'all';    // 'all' | 1..12
+    let chartType = 'pie';        // 'pie' | 'bar'
+    let chartMetric = 'value';    // 'value' | 'count'
 
     // =========================================================
     // 初期化 & データ永続化
@@ -747,6 +795,64 @@
     // =========================================================
     // 月別グラフ（統計タブ）
     // =========================================================
+    function setChartType(type) {
+      chartType = type;
+      renderStats();
+    }
+
+    function setChartMetric(metric) {
+      chartMetric = metric;
+      renderStats();
+    }
+
+    // 汎用SVGドーナツグラフ生成
+    function buildDonutSvg(segments, centerLabel, centerValue) {
+      const total = segments.reduce((s, seg) => s + seg.amount, 0);
+      const radius = 38;
+      const circumference = 2 * Math.PI * radius;
+
+      let circlesHtml = '';
+      if (total <= 0) {
+        circlesHtml = `<circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#F3F4F6" stroke-width="15"></circle>`;
+      } else {
+        let cumulative = 0;
+        segments.forEach(seg => {
+          if (seg.amount <= 0) return;
+          const fraction = seg.amount / total;
+          const dashLen = fraction * circumference;
+          const gapLen = circumference - dashLen;
+          const offset = -cumulative * circumference;
+          cumulative += fraction;
+
+          circlesHtml += `
+            <circle cx="50" cy="50" r="${radius}"
+              fill="transparent"
+              stroke="${seg.color}"
+              stroke-width="15"
+              stroke-dasharray="${dashLen} ${gapLen}"
+              stroke-dashoffset="${offset}"
+              class="transition-all duration-500 cursor-pointer hover:opacity-80"
+              ${seg.onClick ? `onclick="${seg.onClick}"` : ''}>
+              <title>${escapeHtml(seg.title)}</title>
+            </circle>
+          `;
+        });
+      }
+
+      return `
+        <div class="relative w-44 h-44 sm:w-48 sm:h-48 mx-auto shrink-0">
+          <svg viewBox="0 0 100 100" class="w-full h-full -rotate-90 drop-shadow-xs">
+            <circle cx="50" cy="50" r="${radius}" fill="transparent" stroke="#FFF1F5" stroke-width="15"></circle>
+            ${circlesHtml}
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none px-4">
+            <span class="text-[10px] font-bold text-gray-400">${escapeHtml(centerLabel)}</span>
+            <span class="text-base sm:text-lg font-extrabold text-pop-ink leading-tight mt-0.5">${escapeHtml(centerValue)}</span>
+          </div>
+        </div>
+      `;
+    }
+
     function renderStats() {
       const holding = items.filter(i => i.status === 'holding');
       const sold = items.filter(i => i.status === 'sold');
@@ -758,38 +864,157 @@
       document.getElementById('statsUniqueStocks').textContent = `${uniqueCodes}社`;
       document.getElementById('statsSoldCount').textContent = `${sold.length}件`;
 
-      // 月別集計
+      // 切替ボタンのスタイル反映
+      ['pie', 'bar'].forEach(t => {
+        const el = document.getElementById(`chart-type-${t}`);
+        el.className = t === chartType
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-white text-pop-pink shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-gray-400 hover:text-pop-ink';
+      });
+      ['value', 'count'].forEach(m => {
+        const el = document.getElementById(`chart-metric-${m}`);
+        el.className = m === chartMetric
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-white text-amber-600 shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-gray-400 hover:text-pop-ink';
+      });
+
+      // --- 1. 月別集計 ---
       const monthly = [];
-      let maxVal = 1;
+      let maxMetric = 1;
       for (let m = 1; m <= 12; m++) {
         const list = holding.filter(i => Number(i.month) === m);
         const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
-        if (val > maxVal) maxVal = val;
-        monthly.push({ month: m, count: list.length, value: val });
+        const metricVal = chartMetric === 'value' ? val : list.length;
+        if (metricVal > maxMetric) maxMetric = metricVal;
+        monthly.push({ month: m, count: list.length, value: val, metricVal });
       }
 
       const chartEl = document.getElementById('monthlyChart');
-      chartEl.innerHTML = monthly.map(row => {
-        const pct = row.value > 0 ? Math.max(8, Math.round((row.value / maxVal) * 100)) : 0;
-        return `
-          <div onclick="jumpToMonth(${row.month})" class="cursor-pointer group">
-            <div class="flex items-center justify-between text-xs mb-1">
-              <span class="font-extrabold text-pop-ink w-10">${row.month}月</span>
-              <div class="flex-1 mx-2 bg-gray-100 h-4 rounded-full overflow-hidden">
-                ${pct > 0 ? `<div class="h-full rounded-full bg-gradient-to-r ${MONTH_COLORS[row.month]} transition-all duration-500" style="width:${pct}%"></div>` : ''}
-              </div>
-              <span class="text-[11px] font-extrabold ${row.count > 0 ? 'text-pop-ink' : 'text-gray-300'} w-24 text-right">
-                ${row.count}件 / ¥${row.value.toLocaleString()}
-              </span>
+      const totalMetric = monthly.reduce((s, r) => s + r.metricVal, 0);
+
+      if (chartType === 'pie') {
+        const segments = monthly.map(row => ({
+          amount: row.metricVal,
+          color: MONTH_HEX[row.month],
+          title: `${row.month}月: ${row.count}件 / ¥${row.value.toLocaleString()}`,
+          onClick: `jumpToMonth(${row.month})`
+        }));
+        const centerLabel = chartMetric === 'value' ? '年間目安' : '年間合計';
+        const centerValue = chartMetric === 'value' ? `¥${totalVal.toLocaleString()}` : `${holding.length}件`;
+
+        const activeRows = monthly.filter(r => r.count > 0);
+        const legendHtml = activeRows.length === 0
+          ? `<div class="text-center text-xs text-gray-400 py-2">保有中のデータがありません</div>`
+          : `
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
+              ${activeRows.map(row => {
+                const pct = totalMetric > 0 ? Math.round((row.metricVal / totalMetric) * 100) : 0;
+                return `
+                  <button onclick="jumpToMonth(${row.month})"
+                    class="flex items-center justify-between gap-1.5 bg-pop-bg hover:bg-pink-50 border border-pink-100/80 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${MONTH_HEX[row.month]}"></span>
+                      <span class="text-xs font-extrabold text-pop-ink">${row.month}月</span>
+                    </div>
+                    <div class="text-right shrink-0">
+                      <div class="text-[11px] font-extrabold text-pop-ink leading-tight">
+                        ${chartMetric === 'value' ? `¥${row.value.toLocaleString()}` : `${row.count}件`}
+                      </div>
+                      <div class="text-[10px] font-bold text-gray-400">${pct}% (${row.count}件)</div>
+                    </div>
+                  </button>
+                `;
+              }).join('')}
             </div>
+            <p class="text-[10px] text-center text-gray-400 pt-1">💡 グラフや月をタップするとその月のリストへ移動します</p>
+          `;
+
+        chartEl.innerHTML = `
+          <div class="space-y-3 animate-pop">
+            ${buildDonutSvg(segments, centerLabel, centerValue)}
+            ${legendHtml}
           </div>
         `;
-      }).join('');
+      } else {
+        chartEl.innerHTML = `
+          <div class="space-y-2.5 animate-pop">
+            ${monthly.map(row => {
+              const pct = row.metricVal > 0 ? Math.max(8, Math.round((row.metricVal / maxMetric) * 100)) : 0;
+              return `
+                <div onclick="jumpToMonth(${row.month})" class="cursor-pointer group">
+                  <div class="flex items-center justify-between text-xs mb-1">
+                    <span class="font-extrabold text-pop-ink w-10">${row.month}月</span>
+                    <div class="flex-1 mx-2 bg-gray-100 h-4 rounded-full overflow-hidden">
+                      ${pct > 0 ? `<div class="h-full rounded-full bg-gradient-to-r ${MONTH_COLORS[row.month]} transition-all duration-500" style="width:${pct}%"></div>` : ''}
+                    </div>
+                    <span class="text-[11px] font-extrabold ${row.count > 0 ? 'text-pop-ink' : 'text-gray-300'} w-24 text-right">
+                      ${row.count}件 / ¥${row.value.toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+
+      // --- 2. ジャンル別円グラフ ---
+      const catEl = document.getElementById('categoryChart');
+      const catRows = Object.entries(CATEGORIES).map(([key, cat]) => {
+        const list = holding.filter(i => (i.category || 'other') === key);
+        const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+        const metricVal = chartMetric === 'value' ? val : list.length;
+        return { key, ...cat, count: list.length, value: val, metricVal };
+      }).filter(r => r.count > 0).sort((a, b) => b.metricVal - a.metricVal);
+
+      const catTotalMetric = catRows.reduce((s, r) => s + r.metricVal, 0);
+      const catSegments = catRows.map(r => ({
+        amount: r.metricVal,
+        color: r.hex,
+        title: `${r.label}: ${r.count}件 / ¥${r.value.toLocaleString()}`,
+        onClick: `jumpToCategory('${r.key}')`
+      }));
+
+      catEl.innerHTML = `
+        <div class="space-y-3 animate-pop">
+          ${buildDonutSvg(
+            catSegments,
+            chartMetric === 'value' ? '金額バランス' : '件数バランス',
+            `${catRows.length}ジャンル`
+          )}
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            ${catRows.map(r => {
+              const pct = catTotalMetric > 0 ? Math.round((r.metricVal / catTotalMetric) * 100) : 0;
+              return `
+                <button onclick="jumpToCategory('${r.key}')"
+                  class="flex items-center justify-between gap-1.5 bg-gray-50 hover:bg-pink-50 border border-gray-100 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${r.hex}"></span>
+                    <span class="text-xs font-extrabold text-pop-ink truncate">${r.emoji} ${r.label}</span>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-[11px] font-extrabold text-pop-ink leading-tight">${pct}%</div>
+                    <div class="text-[10px] font-bold text-gray-400">${r.count}件</div>
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
     }
 
     function jumpToMonth(m) {
       statusFilter = 'holding';
       selectedMonth = m;
+      document.getElementById('categoryFilter').value = 'all';
+      switchTab('list');
+    }
+
+    function jumpToCategory(catKey) {
+      statusFilter = 'holding';
+      selectedMonth = 'all';
+      document.getElementById('categoryFilter').value = catKey;
       switchTab('list');
     }
 
