@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="theme-color" content="#0B0B10" />
@@ -86,11 +86,26 @@
     .animate-sheet {
       animation: slideUp 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
+    /* Androidのジェスチャーバー（白いバー）やセーフエリアを避ける下部余白 */
+    .safe-bottom-nav {
+      padding-bottom: max(18px, calc(env(safe-area-inset-bottom, 0px) + 12px));
+    }
+    .safe-fab {
+      bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 768px) {
+      .safe-bottom-nav {
+        padding-bottom: 0.5rem;
+      }
+      .safe-fab {
+        bottom: 1.5rem;
+      }
+    }
   </style>
 </head>
 <body class="bg-dots min-h-screen flex justify-center">
   <!-- アプリ全体コンテナ（スマホ〜Fold大画面・タブレット最適化） -->
-  <div class="w-full max-w-md md:max-w-4xl lg:max-w-5xl min-h-screen bg-pop-surface/92 border-x border-zinc-800/70 shadow-2xl flex flex-col relative pb-24 md:pb-28">
+  <div class="w-full max-w-md md:max-w-4xl lg:max-w-5xl min-h-screen bg-pop-surface/92 border-x border-zinc-800/70 shadow-2xl flex flex-col relative pb-32 md:pb-28">
 
     <!-- ヘッダー -->
     <header class="sticky top-0 z-30 bg-[#12121B]/90 backdrop-blur-md border-b border-pink-500/25 px-4 md:px-6 pt-3 pb-3 rounded-b-3xl shadow-lg shadow-black/40">
@@ -329,13 +344,13 @@
 
     <!-- フローティング追加ボタン（リスト表示時のみ） -->
     <button id="fabAdd" onclick="openFormModal()"
-      class="fixed bottom-20 right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-pop ring-2 ring-pink-400/35 flex items-center gap-1.5 active:scale-95 transition-transform">
+      class="fixed bottom-24 right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-pop ring-2 ring-pink-400/35 flex items-center gap-1.5 active:scale-95 transition-transform">
       <span class="text-lg leading-none">＋</span>
       <span>優待を追加</span>
     </button>
 
-    <!-- ボトムナビゲーション（大画面では中央フローティングドック風） -->
-    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-[#12121B]/95 backdrop-blur-md border-t md:border border-pink-500/25 px-6 py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-2xl shadow-black/70">
+    <!-- ボトムナビゲーション（Androidジェスチャーバー回避＋大画面では中央ドック風） -->
+    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-[#12121B]/95 backdrop-blur-md border-t md:border border-pink-500/25 px-6 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+18px)] md:py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-2xl shadow-black/70">
       <button onclick="switchTab('list')" id="nav-list" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
         <span class="text-xl">🎁</span>
         <span class="text-[10px] font-extrabold">優待リスト</span>
@@ -575,13 +590,13 @@
 
     // 優待品別の分類マスタ（優待内容テキストから自動判定）
     const REWARD_TYPES = {
-      digital:  { label: 'デジタルギフト', emoji: '📱', hex: '#38BDF8' },
-      quo:      { label: 'QUOカード',     emoji: '💳', hex: '#FBBF24' },
-      meal:     { label: '食事券・飲食',   emoji: '🍽️', hex: '#FB923C' },
-      shopping: { label: '買物・割引券',   emoji: '🛍️', hex: '#F472B6' },
-      point:    { label: 'ポイント',       emoji: '✨', hex: '#A78BFA' },
-      goods:    { label: '商品・カタログ', emoji: '📦', hex: '#34D399' },
-      other:    { label: 'その他優待',     emoji: '🎁', hex: '#94A3B8' }
+      digital:  { label: 'デジタルギフト', short: 'デジタル', emoji: '📱', hex: '#38BDF8' },
+      quo:      { label: 'QUOカード',     short: 'QUO',      emoji: '💳', hex: '#FBBF24' },
+      meal:     { label: '食事券・飲食',   short: '食事券',   emoji: '🍽️', hex: '#FB923C' },
+      shopping: { label: '買物・割引券',   short: '買物券',   emoji: '🛍️', hex: '#F472B6' },
+      point:    { label: 'ポイント',       short: 'ポイント', emoji: '✨', hex: '#A78BFA' },
+      goods:    { label: '商品・カタログ', short: '商品',     emoji: '📦', hex: '#34D399' },
+      other:    { label: 'その他優待',     short: 'その他',   emoji: '🎁', hex: '#94A3B8' }
     };
 
     // ジャンル選択時に連動するデフォルト優待品
@@ -1240,7 +1255,9 @@
                 <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white ${mc.bg} shadow-sm">${m}月権利</span>
                 <span class="text-xs font-bold text-zinc-400">${list.length}件</span>
               </div>
-              <span class="text-xs font-extrabold text-amber-300">目安合計 ¥${monthVal.toLocaleString()}</span>
+              <span class="text-xs font-extrabold text-amber-300">
+                ${monthVal > 0 ? '合計 ¥' + monthVal.toLocaleString() : ''}
+              </span>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
               ${cardsHtml}
@@ -1251,7 +1268,7 @@
     }
 
     // =========================================================
-    // グラフタブ描画（円／棒・金額／件数）
+    // 月別・優待品別・ジャンル別グラフ描画
     // =========================================================
     function setChartType(type) {
       chartType = type;
@@ -1274,26 +1291,21 @@
     }
 
     function updateChartToggleButtons() {
-      const pairs = [
-        ['chart-type-pie', chartType === 'pie'],
-        ['chart-type-bar', chartType === 'bar'],
-        ['chart-metric-value', chartMetric === 'value'],
-        ['chart-metric-count', chartMetric === 'count'],
-        ['cat-chart-type-pie', catChartType === 'pie'],
-        ['cat-chart-type-bar', catChartType === 'bar'],
-        ['cat-chart-metric-value', catChartMetric === 'value'],
-        ['cat-chart-metric-count', catChartMetric === 'count']
-      ];
-      pairs.forEach(([id, active]) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.className = active
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-gradient-to-r from-pop-pink to-pop-coral text-white shadow-sm'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
-      });
+      const activeCls = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-gradient-to-r from-pop-pink to-pop-coral text-white shadow-sm';
+      const inactiveCls = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
+
+      document.getElementById('chart-type-pie').className = chartType === 'pie' ? activeCls : inactiveCls;
+      document.getElementById('chart-type-bar').className = chartType === 'bar' ? activeCls : inactiveCls;
+      document.getElementById('chart-metric-value').className = chartMetric === 'value' ? activeCls : inactiveCls;
+      document.getElementById('chart-metric-count').className = chartMetric === 'count' ? activeCls : inactiveCls;
+
+      document.getElementById('cat-chart-type-pie').className = catChartType === 'pie' ? activeCls : inactiveCls;
+      document.getElementById('cat-chart-type-bar').className = catChartType === 'bar' ? activeCls : inactiveCls;
+      document.getElementById('cat-chart-metric-value').className = catChartMetric === 'value' ? activeCls : inactiveCls;
+      document.getElementById('cat-chart-metric-count').className = catChartMetric === 'count' ? activeCls : inactiveCls;
     }
 
-    // ドーナツSVG生成ユーティリティ
+    // ドーナツSVG生成ユーティリティ（扇形内＆外周に項目名・割合を表示）
     function buildDonutSvg(segments, centerTop, centerBottom) {
       const total = segments.reduce((s, d) => s + d.val, 0);
       if (total <= 0) {
@@ -1304,25 +1316,44 @@
         `;
       }
 
-      const size = 200;
-      const cx = 100;
-      const cy = 100;
-      const r = 74;
-      const ir = 46;
+      const size = 260;
+      const cx = 130;
+      const cy = 130;
+      const r = 84;
+      const ir = 48;
       let startAngle = -Math.PI / 2;
+      let lastOuterAngle = -999;
 
-      const paths = segments.filter(s => s.val > 0).map(seg => {
+      const validSegs = segments.filter(s => s.val > 0);
+      const paths = [];
+      const labels = [];
+
+      validSegs.forEach(seg => {
         const ratio = seg.val / total;
+        const pct = Math.round(ratio * 100);
+        const textName = seg.shortLabel || seg.label;
+
         if (ratio >= 0.9999) {
-          return `
+          paths.push(`
             <circle cx="${cx}" cy="${cy}" r="${(r + ir) / 2}" fill="none" stroke="${seg.color}" stroke-width="${r - ir}"
               class="cursor-pointer hover:opacity-85 transition" onclick="${seg.onClick}">
               <title>${escapeHtml(seg.label)}: ${escapeHtml(seg.display)}</title>
             </circle>
-          `;
+          `);
+          labels.push(`
+            <g class="pointer-events-none">
+              <text x="${cx}" y="${cy - (r + ir) / 2 - 2}" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="800"
+                style="paint-order: stroke; stroke: rgba(11,11,16,0.9); stroke-width: 3px; stroke-linejoin: round;">${escapeHtml(textName)}</text>
+              <text x="${cx}" y="${cy - (r + ir) / 2 + 10}" text-anchor="middle" fill="#FFE4EE" font-size="9.5" font-weight="800"
+                style="paint-order: stroke; stroke: rgba(11,11,16,0.9); stroke-width: 2.5px; stroke-linejoin: round;">100%</text>
+            </g>
+          `);
+          return;
         }
+
         const angle = ratio * Math.PI * 2;
         const endAngle = startAngle + angle;
+        const midAngle = startAngle + angle / 2;
         const largeArc = angle > Math.PI ? 1 : 0;
 
         const x1 = cx + r * Math.cos(startAngle);
@@ -1344,20 +1375,55 @@
           'Z'
         ].join(' ');
 
-        return `
+        paths.push(`
           <path d="${d}" fill="${seg.color}" stroke="#1B1B27" stroke-width="2"
             class="cursor-pointer hover:opacity-85 transition" onclick="${seg.onClick}">
             <title>${escapeHtml(seg.label)}: ${escapeHtml(seg.display)}</title>
           </path>
-        `;
-      }).join('');
+        `);
+
+        // 扇形がある程度大きい場合は、扇形の内側に直接「項目名＋％」を表示
+        if (ratio >= 0.065) {
+          const lr = (r + ir) / 2;
+          const lx = cx + lr * Math.cos(midAngle);
+          const ly = cy + lr * Math.sin(midAngle);
+          labels.push(`
+            <g class="pointer-events-none">
+              <text x="${lx.toFixed(1)}" y="${(ly - 2).toFixed(1)}" text-anchor="middle" fill="#FFFFFF" font-size="10" font-weight="800"
+                style="paint-order: stroke; stroke: rgba(11,11,16,0.92); stroke-width: 3px; stroke-linejoin: round;">${escapeHtml(textName)}</text>
+              <text x="${lx.toFixed(1)}" y="${(ly + 9).toFixed(1)}" text-anchor="middle" fill="#FDE68A" font-size="8.5" font-weight="800"
+                style="paint-order: stroke; stroke: rgba(11,11,16,0.92); stroke-width: 2.5px; stroke-linejoin: round;">${pct}%</text>
+            </g>
+          `);
+        } else if (ratio >= 0.025 && (midAngle - lastOuterAngle) >= 0.24) {
+          // 少し細めの扇形は外周に引き出し線付きで項目名を表示（重なりを防止）
+          lastOuterAngle = midAngle;
+          const sx = cx + (r + 2) * Math.cos(midAngle);
+          const sy = cy + (r + 2) * Math.sin(midAngle);
+          const ex = cx + (r + 12) * Math.cos(midAngle);
+          const ey = cy + (r + 12) * Math.sin(midAngle);
+          const tx = cx + (r + 16) * Math.cos(midAngle);
+          const ty = cy + (r + 16) * Math.sin(midAngle);
+          const isRight = Math.cos(midAngle) >= 0;
+          labels.push(`
+            <g class="pointer-events-none">
+              <line x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"
+                stroke="${seg.color}" stroke-width="1.5" stroke-linecap="round" />
+              <text x="${tx.toFixed(1)}" y="${(ty + 3).toFixed(1)}" text-anchor="${isRight ? 'start' : 'end'}"
+                fill="#E2E8F0" font-size="9" font-weight="800"
+                style="paint-order: stroke; stroke: rgba(11,11,16,0.95); stroke-width: 2.5px; stroke-linejoin: round;">${escapeHtml(textName)} ${pct}%</text>
+            </g>
+          `);
+        }
+      });
 
       return `
         <div class="flex justify-center">
-          <svg viewBox="0 0 ${size} ${size}" class="w-48 h-48 md:w-52 md:h-52 drop-shadow-md">
-            ${paths}
-            <text x="100" y="95" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">${escapeHtml(centerTop)}</text>
-            <text x="100" y="114" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="800">${escapeHtml(centerBottom)}</text>
+          <svg viewBox="0 0 ${size} ${size}" class="w-64 h-64 md:w-72 md:h-72 drop-shadow-md overflow-visible">
+            ${paths.join('')}
+            ${labels.join('')}
+            <text x="${cx}" y="${cy - 5}" text-anchor="middle" fill="#94A3B8" font-size="10.5" font-weight="700">${escapeHtml(centerTop)}</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#F8FAFC" font-size="14.5" font-weight="800">${escapeHtml(centerBottom)}</text>
           </svg>
         </div>
       `;
@@ -1384,6 +1450,7 @@
         monthData.push({
           month: m,
           label: `${m}月`,
+          shortLabel: `${m}月`,
           val,
           valSum,
           count: list.length,
@@ -1454,6 +1521,7 @@
         return {
           key,
           label: `${rt.emoji} ${rt.label}`,
+          shortLabel: rt.short || rt.label,
           val,
           color: rt.hex,
           display: chartMetric === 'value' ? `¥${valSum.toLocaleString()}` : `${list.length}件`,
@@ -1499,6 +1567,7 @@
         return {
           key,
           label: `${c.emoji} ${c.label}`,
+          shortLabel: c.label,
           val,
           color: c.hex,
           display: catChartMetric === 'value' ? `¥${valSum.toLocaleString()}` : `${list.length}件`,
