@@ -344,13 +344,13 @@
 
     <!-- フローティング追加ボタン（リスト表示時のみ） -->
     <button id="fabAdd" onclick="openFormModal()"
-      class="fixed bottom-24 right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-pop ring-2 ring-pink-400/35 flex items-center gap-1.5 active:scale-95 transition-transform">
+      class="fixed bottom-[5.25rem] right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-pop ring-2 ring-pink-400/35 flex items-center gap-1.5 active:scale-95 transition-transform">
       <span class="text-lg leading-none">＋</span>
       <span>優待を追加</span>
     </button>
 
-    <!-- ボトムナビゲーション（Androidジェスチャーバー回避＋大画面では中央ドック風） -->
-    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-[#12121B]/95 backdrop-blur-md border-t md:border border-pink-500/25 px-6 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+18px)] md:py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-2xl shadow-black/70">
+    <!-- ボトムナビゲーション（閉じたスマホはジェスチャーバー直上に配置／開いた大画面は中央ドック風） -->
+    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-[#12121B]/95 backdrop-blur-md border-t md:border border-pink-500/25 px-6 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-2xl shadow-black/70">
       <button onclick="switchTab('list')" id="nav-list" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
         <span class="text-xl">🎁</span>
         <span class="text-[10px] font-extrabold">優待リスト</span>
