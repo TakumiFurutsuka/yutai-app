@@ -420,8 +420,15 @@
             </div>
           </div>
           <div>
-            <label class="block text-[11px] font-extrabold text-pink-600 mb-1">優待内容（手動でいつでも変更OK）</label>
-            <textarea id="fContent" rows="2" required placeholder="例：お買物割引券 3,000円分 / QUOカード 1,000円"
+            <label class="block text-[11px] font-extrabold text-pink-600 mb-1.5">優待内容（7項目から選択）</label>
+            <div id="rewardTypePicker" class="grid grid-cols-2 gap-1.5">
+              <!-- JSで7項目ボタンを生成 -->
+            </div>
+            <input type="hidden" id="fRewardType" value="meal" />
+          </div>
+          <div id="fContentCustomWrap" class="hidden">
+            <label class="block text-[11px] font-extrabold text-pink-600 mb-1">優待内容（手入力）</label>
+            <textarea id="fContent" rows="2" placeholder="例：お買物割引券 3,000円分 / 自社製品セット"
               class="w-full px-3 py-2 text-sm font-medium bg-white border-2 border-pink-200 rounded-xl outline-none"></textarea>
           </div>
         </div>
@@ -526,6 +533,16 @@
       point:    { label: 'ポイント',       emoji: '✨', hex: '#A78BFA' },
       goods:    { label: '商品・カタログ', emoji: '📦', hex: '#34D399' },
       other:    { label: 'その他優待',     emoji: '🎁', hex: '#94A3B8' }
+    };
+
+    // ジャンル選択時に連動するデフォルト優待品
+    const CATEGORY_DEFAULT_REWARD = {
+      food: 'meal',
+      shop: 'shopping',
+      money: 'digital',
+      catalog: 'goods',
+      leisure: 'other',
+      other: 'other'
     };
 
     // 月ごとのポップなカラー
@@ -669,7 +686,15 @@
       return 'yt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     }
 
+    function countUniqueStocks(list) {
+      const set = new Set(
+        list.map(i => String(i.code || '').trim() || String(i.name || '').trim()).filter(Boolean)
+      );
+      return set.size;
+    }
+
     function classifyRewardType(item) {
+      if (item.rewardType && REWARD_TYPES[item.rewardType]) return item.rewardType;
       const text = `${item.content || ''} ${item.memo || ''}`.toLowerCase();
       if (/デジタルギフト|電子ギフト|giftee|paypay|amazon|quoカードpay|クオカードペイ/.test(text)) return 'digital';
       if (/quo|クオカード/.test(text)) return 'quo';
@@ -767,13 +792,16 @@
       const holding = items.filter(i => i.status === 'holding');
       const sold = items.filter(i => i.status === 'sold');
       const totalVal = holding.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+      const holdingStocks = countUniqueStocks(holding);
+      const soldStocks = countUniqueStocks(sold);
+      const allStocks = countUniqueStocks(items);
 
       document.getElementById('headerTotalValue').innerHTML =
-        `¥${totalVal.toLocaleString()} <span class="text-[10px] font-bold text-gray-500">(${holding.length}件)</span>`;
+        `¥${totalVal.toLocaleString()} <span class="text-[10px] font-bold text-gray-500">(${holdingStocks}銘柄)</span>`;
 
-      document.getElementById('count-holding').textContent = holding.length;
-      document.getElementById('count-sold').textContent = sold.length;
-      document.getElementById('count-all').textContent = items.length;
+      document.getElementById('count-holding').textContent = holdingStocks;
+      document.getElementById('count-sold').textContent = soldStocks;
+      document.getElementById('count-all').textContent = allStocks;
 
       ['holding', 'sold', 'all'].forEach(st => {
         const btn = document.getElementById(`status-btn-${st}`);
@@ -1077,13 +1105,13 @@
     // =========================================================
     // 追加・編集モーダル
     // =========================================================
-    function renderCategoryPicker(selectedCat) {
+    function renderCategoryPicker(selectedCat, syncReward = false) {
       const picker = document.getElementById('categoryPicker');
       document.getElementById('fCategory').value = selectedCat;
       picker.innerHTML = Object.entries(CATEGORIES).map(([key, cat]) => {
         const active = key === selectedCat;
         return `
-          <button type="button" onclick="renderCategoryPicker('${key}')"
+          <button type="button" onclick="renderCategoryPicker('${key}', true)"
             class="py-2 px-2 rounded-xl text-xs font-extrabold border-2 transition ${
               active
                 ? 'bg-pop-pink text-white border-pop-pink shadow-xs'
@@ -1093,6 +1121,43 @@
           </button>
         `;
       }).join('');
+
+      if (syncReward) {
+        const nextReward = CATEGORY_DEFAULT_REWARD[selectedCat] || 'other';
+        renderRewardTypePicker(nextReward);
+      }
+    }
+
+    function renderRewardTypePicker(selectedType) {
+      const picker = document.getElementById('rewardTypePicker');
+      const customWrap = document.getElementById('fContentCustomWrap');
+      const contentEl = document.getElementById('fContent');
+      document.getElementById('fRewardType').value = selectedType;
+
+      picker.innerHTML = Object.entries(REWARD_TYPES).map(([key, rt]) => {
+        const active = key === selectedType;
+        const labelText = key === 'other' ? `${rt.emoji} その他（手入力）` : `${rt.emoji} ${rt.label}`;
+        return `
+          <button type="button" onclick="renderRewardTypePicker('${key}')"
+            class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold border-2 transition text-left ${
+              key === 'other' ? 'col-span-2 text-center' : ''
+            } ${
+              active
+                ? 'bg-pop-pink text-white border-pop-pink shadow-xs'
+                : 'bg-white text-gray-600 border-pink-100 hover:border-pink-300'
+            }">
+            ${labelText}
+          </button>
+        `;
+      }).join('');
+
+      if (selectedType === 'other') {
+        customWrap.classList.remove('hidden');
+        contentEl.required = true;
+      } else {
+        customWrap.classList.add('hidden');
+        contentEl.required = false;
+      }
     }
 
     function toggleSecondMonthFields() {
@@ -1126,13 +1191,17 @@
         document.getElementById('fValue').value = item.value != null ? item.value : 0;
         document.getElementById('fContent').value = item.content || '';
         document.getElementById('fMemo').value = item.memo || '';
-        renderCategoryPicker(item.category || 'other');
+        renderCategoryPicker(item.category || 'other', false);
+        const matchedEntry = Object.entries(REWARD_TYPES).find(
+          ([k, rt]) => k !== 'other' && rt.label === (item.content || '').trim()
+        );
+        renderRewardTypePicker(matchedEntry ? matchedEntry[0] : 'other');
         document.getElementById('secondMonthSection').classList.add('hidden');
       } else {
         document.getElementById('modalTitle').textContent = '✨ 新しい優待を追加';
         document.getElementById('fShares').value = 100;
         document.getElementById('fMonth').value = selectedMonth !== 'all' ? String(selectedMonth) : '3';
-        renderCategoryPicker('food');
+        renderCategoryPicker('food', true);
         document.getElementById('secondMonthSection').classList.remove('hidden');
       }
 
@@ -1153,20 +1222,28 @@
       const category = document.getElementById('fCategory').value || 'other';
       const month = Number(document.getElementById('fMonth').value) || 3;
       const value = Math.max(0, Number(document.getElementById('fValue').value) || 0);
-      const content = document.getElementById('fContent').value.trim();
+      const rewardType = document.getElementById('fRewardType').value || 'other';
+      const content = rewardType === 'other'
+        ? document.getElementById('fContent').value.trim()
+        : (REWARD_TYPES[rewardType] ? REWARD_TYPES[rewardType].label : '');
       const memo = document.getElementById('fMemo').value.trim();
       const today = getTodayStr();
+
+      if (!content) {
+        showToast('優待内容を入力してください');
+        return;
+      }
 
       if (editId) {
         const target = items.find(i => i.id === editId);
         if (target) {
-          Object.assign(target, { code, name, status, shares, category, month, value, content, memo, updatedAt: today });
+          Object.assign(target, { code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today });
           showToast(`${name}（${month}月）を更新しました ✨`);
         }
       } else {
         items.push({
           id: generateId(),
-          code, name, status, shares, category, month, value, content, memo, updatedAt: today
+          code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today
         });
 
         if (document.getElementById('fHasSecond').checked) {
@@ -1181,6 +1258,7 @@
             code, name, status, shares, category,
             month: month2,
             value: value2,
+            rewardType: rawContent2 ? undefined : rewardType,
             content: content2,
             memo,
             updatedAt: today
@@ -1618,6 +1696,7 @@
           month: Number(i.month) || 3,
           shares: Number(i.shares) || 100,
           category: CATEGORIES[i.category] ? i.category : 'other',
+          rewardType: REWARD_TYPES[i.rewardType] ? i.rewardType : undefined,
           content: String(i.content || ''),
           value: Number(i.value) || 0,
           status: i.status === 'sold' ? 'sold' : 'holding',
