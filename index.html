@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="theme-color" content="#FF6B9D" />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%23FF6B9D%22/><text x=%2250%22 y=%2268%22 font-size=%2258%22 text-anchor=%22middle%22>🎁</text></svg>" />
+  <meta name="theme-color" content="#0B0B10" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2224%22 fill=%22%2314141E%22/><rect x=%226%22 y=%226%22 width=%2288%22 height=%2288%22 rx=%2220%22 fill=%22none%22 stroke=%22%23FF6B9D%22 stroke-width=%226%22/><text x=%2250%22 y=%2268%22 font-size=%2254%22 text-anchor=%22middle%22>🎁</text></svg>" />
   <title>ぷちぷちかぶっち 🎁 保有優待管理アプリ</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -23,29 +23,35 @@
           },
           colors: {
             pop: {
-              bg: '#FFF8F3',
+              bg: '#0B0B10',
+              surface: '#14141E',
+              card: '#1B1B27',
+              well: '#101018',
               pink: '#FF6B9D',
               coral: '#FF8A65',
               yellow: '#FFD166',
               mint: '#06D6A0',
               sky: '#38BDF8',
               purple: '#A78BFA',
-              ink: '#2D2A32',
+              ink: '#F8FAFC',
             }
           },
           boxShadow: {
-            'pop': '0 6px 20px -4px rgba(255, 107, 157, 0.18)',
-            'card': '0 4px 14px -2px rgba(45, 42, 50, 0.07)',
+            'pop': '0 8px 26px -6px rgba(255, 107, 157, 0.35)',
+            'card': '0 6px 20px -4px rgba(0, 0, 0, 0.55)',
           }
         }
       }
     };
   </script>
   <style>
+    :root {
+      color-scheme: dark;
+    }
     body {
       font-family: 'M PLUS Rounded 1c', sans-serif;
-      background-color: #FFF8F3;
-      color: #2D2A32;
+      background-color: #0B0B10;
+      color: #F8FAFC;
       -webkit-tap-highlight-color: transparent;
     }
     /* 横スクロールバーを隠す */
@@ -56,10 +62,14 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
-    /* ポップな背景ドットパターン */
+    /* ブラック主体＋ほのかなポップドットパターン */
     .bg-dots {
-      background-image: radial-gradient(#FFD6E4 1.5px, transparent 1.5px);
-      background-size: 22px 22px;
+      background-color: #0B0B10;
+      background-image:
+        radial-gradient(rgba(255, 107, 157, 0.16) 1.5px, transparent 1.5px),
+        radial-gradient(rgba(56, 189, 248, 0.12) 1.5px, transparent 1.5px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
     }
     /* アニメーション */
     @keyframes popIn {
@@ -80,24 +90,24 @@
 </head>
 <body class="bg-dots min-h-screen flex justify-center">
   <!-- アプリ全体コンテナ（スマホ〜Fold大画面・タブレット最適化） -->
-  <div class="w-full max-w-md md:max-w-4xl lg:max-w-5xl min-h-screen bg-pop-bg/90 shadow-2xl flex flex-col relative pb-24 md:pb-28">
+  <div class="w-full max-w-md md:max-w-4xl lg:max-w-5xl min-h-screen bg-pop-surface/92 border-x border-zinc-800/70 shadow-2xl flex flex-col relative pb-24 md:pb-28">
 
     <!-- ヘッダー -->
-    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-2 border-pink-100 px-4 md:px-6 pt-3 pb-3 rounded-b-3xl shadow-sm">
+    <header class="sticky top-0 z-30 bg-[#12121B]/90 backdrop-blur-md border-b border-pink-500/25 px-4 md:px-6 pt-3 pb-3 rounded-b-3xl shadow-lg shadow-black/40">
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 md:w-11 md:h-11 rounded-2xl bg-gradient-to-br from-pop-pink to-pop-coral flex items-center justify-center text-xl md:text-2xl shadow-md">
+          <div class="w-10 h-10 md:w-11 md:h-11 rounded-2xl bg-gradient-to-br from-pop-pink to-pop-coral flex items-center justify-center text-xl md:text-2xl shadow-pop ring-2 ring-pink-400/30">
             🎁
           </div>
           <div>
-            <h1 class="text-lg md:text-xl font-extrabold tracking-tight text-pop-ink leading-tight">ぷちぷちかぶっち</h1>
-            <p class="text-[11px] md:text-xs font-medium text-pink-500">まいにち楽しい優待管理</p>
+            <h1 class="text-lg md:text-xl font-extrabold tracking-tight text-white leading-tight">ぷちぷちかぶっち</h1>
+            <p class="text-[11px] md:text-xs font-bold text-pop-pink">まいにち楽しい優待管理</p>
           </div>
         </div>
         <!-- サマリーバッジ -->
-        <div class="text-right bg-amber-50 border border-amber-200 px-3 md:px-4 py-1.5 rounded-2xl">
-          <div class="text-[10px] md:text-[11px] font-bold text-amber-600">保有中の年間優待</div>
-          <div id="headerTotalValue" class="text-sm md:text-base font-extrabold text-pop-ink">¥0 <span class="text-[10px] font-bold text-gray-500">(0件)</span></div>
+        <div class="text-right bg-amber-500/12 border border-amber-400/30 px-3 md:px-4 py-1.5 rounded-2xl">
+          <div class="text-[10px] md:text-[11px] font-bold text-amber-300">保有中の年間優待</div>
+          <div id="headerTotalValue" class="text-sm md:text-base font-extrabold text-white">¥0 <span class="text-[10px] font-bold text-zinc-400">(0銘柄)</span></div>
         </div>
       </div>
     </header>
@@ -109,9 +119,9 @@
       <section id="view-list" class="space-y-4">
 
         <!-- ステータス切替 & 検索（Fold大画面では1行横並びでスッキリ表示） -->
-        <div class="bg-white p-3 md:p-3.5 rounded-3xl shadow-card border border-pink-100/80 flex flex-col md:flex-row md:items-center gap-3">
+        <div class="bg-pop-card p-3 md:p-3.5 rounded-3xl shadow-card border border-zinc-800 flex flex-col md:flex-row md:items-center gap-3">
           <!-- 保有 / 売却 / すべて タブ -->
-          <div class="grid grid-cols-3 gap-1.5 bg-pink-50/70 p-1 rounded-2xl md:w-72 md:shrink-0">
+          <div class="grid grid-cols-3 gap-1.5 bg-pop-well p-1 rounded-2xl border border-zinc-800/80 md:w-72 md:shrink-0">
             <button onclick="setStatusFilter('holding')" id="status-btn-holding"
               class="py-2 rounded-xl text-xs font-extrabold transition-all">
               ✨ 保有中 <span id="count-holding" class="ml-0.5 opacity-80">0</span>
@@ -132,10 +142,10 @@
               <span class="absolute left-3 top-1/2 -translate-y-1/2 text-sm">🔍</span>
               <input id="searchInput" type="text" placeholder="銘柄名・コード・優待で検索"
                 oninput="renderList()"
-                class="w-full pl-9 pr-3 py-2 text-xs md:text-sm font-medium bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none transition-colors" />
+                class="w-full pl-9 pr-3 py-2 text-xs md:text-sm font-medium bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none transition-colors" />
             </div>
             <select id="categoryFilter" onchange="renderList()"
-              class="px-2.5 md:px-3.5 py-2 text-xs md:text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink rounded-2xl outline-none">
+              class="px-2.5 md:px-3.5 py-2 text-xs md:text-sm font-bold bg-pop-well text-zinc-100 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none">
               <option value="all">全ジャンル</option>
               <option value="food">🍽️ 飲食</option>
               <option value="shop">🛒 買物</option>
@@ -153,15 +163,15 @@
             <span class="text-xs font-extrabold text-gray-500">📅 権利月でえらぶ</span>
             <span class="text-[11px] font-bold text-pink-400">※複数回優待は各月に別表示</span>
           </div>
-          <div id="monthSelector" class="flex gap-2 overflow-x-auto md:overflow-visible md:flex-wrap no-scrollbar py-1 px-0.5">
+          <div id="monthSelector" class="relative flex gap-2 overflow-x-auto md:overflow-visible md:flex-wrap no-scrollbar py-1 px-0.5">
             <!-- JSで動的生成 -->
           </div>
         </div>
 
         <!-- 優待品別フィルター適用中のチップ -->
-        <div id="rewardFilterBanner" class="hidden flex items-center justify-between bg-sky-50 border-2 border-sky-200 px-3.5 py-2 rounded-2xl animate-pop">
-          <span id="rewardFilterLabel" class="text-xs font-extrabold text-sky-700">🎁 絞り込み中</span>
-          <button onclick="clearRewardTypeFilter()" class="text-[11px] font-extrabold text-sky-600 bg-white px-2.5 py-1 rounded-xl border border-sky-200 active:scale-95 transition">
+        <div id="rewardFilterBanner" class="hidden flex items-center justify-between bg-sky-500/15 border-2 border-sky-400/35 px-3.5 py-2 rounded-2xl animate-pop">
+          <span id="rewardFilterLabel" class="text-xs font-extrabold text-sky-300">🎁 絞り込み中</span>
+          <button onclick="clearRewardTypeFilter()" class="text-[11px] font-extrabold text-sky-200 bg-pop-well px-2.5 py-1 rounded-xl border border-sky-400/35 active:scale-95 transition">
             ✕ 解除
           </button>
         </div>
@@ -176,24 +186,24 @@
       <!-- ==================== タブ2: 月別グラフ ==================== -->
       <section id="view-stats" class="hidden space-y-4 pb-6">
         <!-- サマリーカード -->
-        <div class="bg-gradient-to-br from-pop-pink to-pop-coral text-white p-5 rounded-3xl shadow-pop md:flex md:items-center md:justify-between md:gap-6">
+        <div class="bg-gradient-to-br from-pop-pink via-rose-500 to-pop-coral text-white p-5 rounded-3xl shadow-pop md:flex md:items-center md:justify-between md:gap-6">
           <div>
-            <div class="text-xs font-bold opacity-90">保有中の優待サマリー</div>
+            <div class="text-xs font-bold opacity-95">保有中の優待サマリー</div>
             <div class="mt-1 flex items-baseline gap-2">
               <span id="statsTotalMoney" class="text-3xl font-extrabold">¥0</span>
               <span class="text-xs font-bold opacity-90">/ 年間目安</span>
             </div>
           </div>
           <div class="mt-3 md:mt-0 grid grid-cols-3 gap-2 text-center md:w-80">
-            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+            <div class="bg-black/25 backdrop-blur-sm rounded-2xl py-2 px-1 border border-white/15">
               <div class="text-[10px] font-bold opacity-90">優待回数</div>
               <div id="statsTotalEntries" class="text-base font-extrabold">0回</div>
             </div>
-            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+            <div class="bg-black/25 backdrop-blur-sm rounded-2xl py-2 px-1 border border-white/15">
               <div class="text-[10px] font-bold opacity-90">ユニーク銘柄</div>
               <div id="statsUniqueStocks" class="text-base font-extrabold">0社</div>
             </div>
-            <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-1">
+            <div class="bg-black/25 backdrop-blur-sm rounded-2xl py-2 px-1 border border-white/15">
               <div class="text-[10px] font-bold opacity-90">売却済履歴</div>
               <div id="statsSoldCount" class="text-base font-extrabold">0件</div>
             </div>
@@ -201,20 +211,20 @@
         </div>
 
         <!-- 1. 権利月ごとのバランス -->
-        <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
+        <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
               <span>📅</span> 権利月ごとのバランス
             </h2>
             <!-- 表示切替ボタン -->
             <div class="flex items-center gap-1.5">
-              <div class="flex bg-pink-50 p-1 rounded-xl border border-pink-100">
+              <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
                 <button onclick="setChartType('pie')" id="chart-type-pie"
                   class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
                 <button onclick="setChartType('bar')" id="chart-type-bar"
                   class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
               </div>
-              <div class="flex bg-amber-50 p-1 rounded-xl border border-amber-100">
+              <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
                 <button onclick="setChartMetric('value')" id="chart-metric-value"
                   class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
                 <button onclick="setChartMetric('count')" id="chart-metric-count"
@@ -230,12 +240,12 @@
         <!-- 2. 優待品別の割合 & 3. ジャンル別の割合（Fold大画面では左右2列） -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
           <!-- 2. 優待品別の割合 -->
-          <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-3">
+          <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
                 <span>🎁</span> 優待品別の割合（保有中）
               </h2>
-              <span class="text-[10px] font-bold text-pink-400">優待内容から自動分類</span>
+              <span class="text-[10px] font-bold text-pop-pink/90">優待内容から自動分類</span>
             </div>
             <div id="rewardTypeChart">
               <!-- JSで生成 -->
@@ -243,19 +253,19 @@
           </div>
 
           <!-- 3. ジャンル別の割合（円／棒・金額／件数切替対応） -->
-          <div class="bg-white p-4 md:p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
+          <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-sm font-extrabold text-pop-ink flex items-center gap-1.5">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
                 <span>🍩</span> ジャンル別の割合（保有中）
               </h2>
               <div class="flex items-center gap-1.5">
-                <div class="flex bg-pink-50 p-1 rounded-xl border border-pink-100">
+                <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
                   <button onclick="setCatChartType('pie')" id="cat-chart-type-pie"
                     class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
                   <button onclick="setCatChartType('bar')" id="cat-chart-type-bar"
                     class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
                 </div>
-                <div class="flex bg-amber-50 p-1 rounded-xl border border-amber-100">
+                <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
                   <button onclick="setCatChartMetric('value')" id="cat-chart-metric-value"
                     class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
                   <button onclick="setCatChartMetric('count')" id="cat-chart-metric-count"
@@ -272,46 +282,46 @@
 
       <!-- ==================== タブ3: データ管理 ==================== -->
       <section id="view-settings" class="hidden space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start pb-6">
-        <div class="bg-white p-5 rounded-3xl shadow-card border border-pink-100 space-y-4">
-          <h2 class="text-base font-extrabold text-pop-ink flex items-center gap-2">
+        <div class="bg-pop-card p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
             <span>💾</span> データのバックアップと復元
           </h2>
-          <p class="text-xs text-gray-500 leading-relaxed">
+          <p class="text-xs text-zinc-400 leading-relaxed">
             入力した優待データはこのスマホ（ブラウザ）の中に自動保存されます。機種変更や万が一に備えて、JSONデータとしてコピー・保存しておくことができます。
           </p>
 
           <div class="grid grid-cols-1 gap-2.5">
             <button onclick="exportData()"
-              class="w-full py-3 px-4 rounded-2xl bg-sky-50 hover:bg-sky-100 text-sky-700 font-extrabold text-xs border-2 border-sky-200 flex items-center justify-center gap-2 active:scale-95 transition">
+              class="w-full py-3 px-4 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-extrabold text-xs border border-sky-400/35 flex items-center justify-center gap-2 active:scale-95 transition">
               <span>📋</span> データをクリップボードにコピー
             </button>
             <button onclick="downloadJson()"
-              class="w-full py-3 px-4 rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-extrabold text-xs border-2 border-emerald-200 flex items-center justify-center gap-2 active:scale-95 transition">
+              class="w-full py-3 px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-extrabold text-xs border border-emerald-400/35 flex items-center justify-center gap-2 active:scale-95 transition">
               <span>⬇️</span> バックアップファイル(.json)を保存
             </button>
           </div>
 
-          <div class="pt-3 border-t border-gray-100 space-y-2">
-            <label class="block text-xs font-extrabold text-gray-600">📥 データを貼り付けて復元</label>
+          <div class="pt-3 border-t border-zinc-800 space-y-2">
+            <label class="block text-xs font-extrabold text-zinc-300">📥 データを貼り付けて復元</label>
             <textarea id="importTextarea" rows="3" placeholder="ここにバックアップJSONを貼り付け..."
-              class="w-full p-3 text-xs bg-gray-50 border-2 border-gray-100 rounded-2xl focus:border-pop-pink outline-none"></textarea>
+              class="w-full p-3 text-xs bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 rounded-2xl focus:border-pop-pink outline-none"></textarea>
             <button onclick="importDataFromText()"
-              class="w-full py-2.5 rounded-2xl bg-pop-purple text-white font-extrabold text-xs shadow-sm active:scale-95 transition">
+              class="w-full py-2.5 rounded-2xl bg-pop-purple hover:bg-purple-400 text-zinc-950 font-extrabold text-xs shadow-sm active:scale-95 transition">
               復元を実行する
             </button>
           </div>
         </div>
 
-        <div class="bg-white p-5 rounded-3xl shadow-card border border-rose-100 space-y-3">
-          <h2 class="text-sm font-extrabold text-rose-500 flex items-center gap-1.5">
+        <div class="bg-pop-card p-5 rounded-3xl shadow-card border border-rose-500/25 space-y-3">
+          <h2 class="text-sm font-extrabold text-rose-400 flex items-center gap-1.5">
             <span>🔄</span> データの初期化・リセット
           </h2>
           <button onclick="askResetDefault()"
-            class="w-full py-2.5 px-3 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 font-extrabold text-xs active:scale-95 transition">
+            class="w-full py-2.5 px-3 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/35 font-extrabold text-xs active:scale-95 transition">
             初期登録の53銘柄に戻す
           </button>
           <button onclick="askClearAll()"
-            class="w-full py-2.5 px-3 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 font-extrabold text-xs active:scale-95 transition">
+            class="w-full py-2.5 px-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/35 font-extrabold text-xs active:scale-95 transition">
             すべてのデータを消去する
           </button>
         </div>
@@ -321,13 +331,13 @@
 
     <!-- フローティング追加ボタン（リスト表示時のみ） -->
     <button id="fabAdd" onclick="openFormModal()"
-      class="fixed bottom-20 right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-lg shadow-pink-300/60 flex items-center gap-1.5 active:scale-95 transition-transform">
+      class="fixed bottom-20 right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-pop ring-2 ring-pink-400/35 flex items-center gap-1.5 active:scale-95 transition-transform">
       <span class="text-lg leading-none">＋</span>
       <span>優待を追加</span>
     </button>
 
     <!-- ボトムナビゲーション（大画面では中央フローティングドック風） -->
-    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-white/95 backdrop-blur-md border-t-2 md:border-2 border-pink-100 px-6 py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-lg">
+    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-[#12121B]/95 backdrop-blur-md border-t md:border border-pink-500/25 px-6 py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-2xl shadow-black/70">
       <button onclick="switchTab('list')" id="nav-list" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
         <span class="text-xl">🎁</span>
         <span class="text-[10px] font-extrabold">優待リスト</span>
@@ -345,12 +355,12 @@
   </div>
 
   <!-- ==================== 追加・編集モーダル ==================== -->
-  <div id="formModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-sm flex items-end sm:items-center justify-center">
-    <div class="w-full max-w-md md:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden animate-sheet shadow-2xl">
+  <div id="formModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md md:max-w-lg bg-pop-card border border-zinc-800 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden animate-sheet shadow-2xl">
       <!-- モーダルヘッダー -->
-      <div class="px-5 py-4 bg-gradient-to-r from-pink-50 to-amber-50 border-b border-pink-100 flex items-center justify-between">
-        <h3 id="modalTitle" class="text-base font-extrabold text-pop-ink">✨ 新しい優待を追加</h3>
-        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-white text-gray-500 font-bold flex items-center justify-center shadow-sm">✕</button>
+      <div class="px-5 py-4 bg-gradient-to-r from-pink-500/15 to-amber-500/10 border-b border-zinc-800 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-extrabold text-white">✨ 新しい優待を追加</h3>
+        <button onclick="closeFormModal()" class="w-8 h-8 rounded-full bg-pop-well text-zinc-400 hover:text-white border border-zinc-700 font-bold flex items-center justify-center shadow-sm">✕</button>
       </div>
 
       <!-- フォーム本体 -->
@@ -360,40 +370,40 @@
         <!-- コード & 銘柄名 -->
         <div class="grid grid-cols-3 gap-2.5">
           <div>
-            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">証券コード</label>
+            <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">証券コード</label>
             <input id="fCode" type="text" required placeholder="8267" maxlength="10"
-              class="w-full px-3 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none" />
+              class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
           </div>
           <div class="col-span-2">
-            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">銘柄名</label>
+            <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">銘柄名</label>
             <input id="fName" type="text" required placeholder="イオン"
-              class="w-full px-3 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none" />
+              class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
           </div>
         </div>
 
         <!-- ステータス & 株数 -->
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">保有ステータス</label>
+            <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">保有ステータス</label>
             <select id="fStatus"
-              class="w-full px-3 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink rounded-2xl outline-none">
+              class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none">
               <option value="holding">✨ 保有中</option>
               <option value="sold">👋 売却済</option>
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-extrabold text-gray-500 mb-1">保有株数</label>
+            <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">保有株数</label>
             <div class="relative">
               <input id="fShares" type="number" min="1" value="100" required
-                class="w-full pl-3 pr-8 py-2.5 text-sm font-bold bg-gray-50 border-2 border-gray-100 focus:border-pop-pink rounded-2xl outline-none" />
-              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-gray-400">株</span>
+                class="w-full pl-3 pr-8 py-2.5 text-sm font-bold bg-pop-well text-white border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-zinc-500">株</span>
             </div>
           </div>
         </div>
 
         <!-- カテゴリ選択 -->
         <div>
-          <label class="block text-[11px] font-extrabold text-gray-500 mb-1.5">ジャンル</label>
+          <label class="block text-[11px] font-extrabold text-zinc-400 mb-1.5">ジャンル</label>
           <div id="categoryPicker" class="grid grid-cols-3 gap-1.5">
             <!-- JSでボタン生成 -->
           </div>
@@ -401,12 +411,12 @@
         </div>
 
         <!-- 権利月 & 優待内容 -->
-        <div class="p-3.5 bg-pink-50/60 border-2 border-pink-100 rounded-2xl space-y-3">
+        <div class="p-3.5 bg-pink-500/10 border border-pink-500/25 rounded-2xl space-y-3">
           <div class="grid grid-cols-2 gap-2.5">
             <div>
-              <label class="block text-[11px] font-extrabold text-pink-600 mb-1">権利月</label>
+              <label class="block text-[11px] font-extrabold text-pink-300 mb-1">権利月</label>
               <select id="fMonth" required
-                class="w-full px-3 py-2 text-sm font-extrabold bg-white border-2 border-pink-200 rounded-xl outline-none">
+                class="w-full px-3 py-2 text-sm font-extrabold bg-pop-well text-white border-2 border-pink-500/35 rounded-xl outline-none">
                 <option value="1">1月</option><option value="2">2月</option><option value="3" selected>3月</option>
                 <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
                 <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
@@ -414,42 +424,42 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-extrabold text-pink-600 mb-1">優待目安額 (円)</label>
+              <label class="block text-[11px] font-extrabold text-pink-300 mb-1">優待目安額 (円)</label>
               <input id="fValue" type="number" min="0" step="50" placeholder="3000"
-                class="w-full px-3 py-2 text-sm font-bold bg-white border-2 border-pink-200 rounded-xl outline-none" />
+                class="w-full px-3 py-2 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-pink-500/35 rounded-xl outline-none" />
             </div>
           </div>
           <div>
-            <label class="block text-[11px] font-extrabold text-pink-600 mb-1.5">優待内容（7項目から選択）</label>
+            <label class="block text-[11px] font-extrabold text-pink-300 mb-1.5">優待内容（7項目から選択）</label>
             <div id="rewardTypePicker" class="grid grid-cols-2 gap-1.5">
               <!-- JSで7項目ボタンを生成 -->
             </div>
             <input type="hidden" id="fRewardType" value="meal" />
           </div>
           <div id="fContentCustomWrap" class="hidden">
-            <label class="block text-[11px] font-extrabold text-pink-600 mb-1">優待内容（手入力）</label>
+            <label class="block text-[11px] font-extrabold text-pink-300 mb-1">優待内容（手入力）</label>
             <textarea id="fContent" rows="2" placeholder="例：お買物割引券 3,000円分 / 自社製品セット"
-              class="w-full px-3 py-2 text-sm font-medium bg-white border-2 border-pink-200 rounded-xl outline-none"></textarea>
+              class="w-full px-3 py-2 text-sm font-medium bg-pop-well text-white placeholder-zinc-500 border-2 border-pink-500/35 rounded-xl outline-none"></textarea>
           </div>
         </div>
 
         <!-- 新規追加時のみ：年2回優待の同時登録オプション -->
-        <div id="secondMonthSection" class="p-3.5 bg-sky-50/70 border-2 border-sky-100 rounded-2xl space-y-3">
+        <div id="secondMonthSection" class="p-3.5 bg-sky-500/10 border border-sky-400/25 rounded-2xl space-y-3">
           <label class="flex items-center gap-2.5 cursor-pointer select-none">
             <input id="fHasSecond" type="checkbox" onchange="toggleSecondMonthFields()"
-              class="w-5 h-5 accent-sky-500 rounded-lg" />
+              class="w-5 h-5 accent-sky-400 rounded-lg" />
             <div>
-              <div class="text-xs font-extrabold text-sky-700">🎉 年2回優待（もう1つの月も別々で登録）</div>
-              <div class="text-[10px] text-sky-500 font-medium">3月と9月など、2枚のカードに分けて登録します</div>
+              <div class="text-xs font-extrabold text-sky-300">🎉 年2回優待（もう1つの月も別々で登録）</div>
+              <div class="text-[10px] text-sky-400/80 font-medium">3月と9月など、2枚のカードに分けて登録します</div>
             </div>
           </label>
 
-          <div id="secondMonthFields" class="hidden space-y-2.5 pt-2 border-t border-sky-200/70">
+          <div id="secondMonthFields" class="hidden space-y-2.5 pt-2 border-t border-sky-400/20">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-extrabold text-sky-700 mb-1">2回目の権利月</label>
+                <label class="block text-[11px] font-extrabold text-sky-300 mb-1">2回目の権利月</label>
                 <select id="fMonth2"
-                  class="w-full px-3 py-2 text-sm font-extrabold bg-white border-2 border-sky-200 rounded-xl outline-none">
+                  class="w-full px-3 py-2 text-sm font-extrabold bg-pop-well text-white border-2 border-sky-400/35 rounded-xl outline-none">
                   <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
                   <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
                   <option value="7">7月</option><option value="8">8月</option><option value="9" selected>9月</option>
@@ -457,32 +467,32 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[11px] font-extrabold text-sky-700 mb-1">2回目の目安額 (円)</label>
+                <label class="block text-[11px] font-extrabold text-sky-300 mb-1">2回目の目安額 (円)</label>
                 <input id="fValue2" type="number" min="0" step="50" placeholder="空欄なら1回目と同じ"
-                  class="w-full px-3 py-2 text-sm font-bold bg-white border-2 border-sky-200 rounded-xl outline-none" />
+                  class="w-full px-3 py-2 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-sky-400/35 rounded-xl outline-none" />
               </div>
             </div>
             <div>
-              <label class="block text-[11px] font-extrabold text-sky-700 mb-1">2回目の優待内容（空欄なら1回目と同じ）</label>
+              <label class="block text-[11px] font-extrabold text-sky-300 mb-1">2回目の優待内容（空欄なら1回目と同じ）</label>
               <textarea id="fContent2" rows="2" placeholder="内容が違う場合だけ入力してください"
-                class="w-full px-3 py-2 text-sm font-medium bg-white border-2 border-sky-200 rounded-xl outline-none"></textarea>
+                class="w-full px-3 py-2 text-sm font-medium bg-pop-well text-white placeholder-zinc-500 border-2 border-sky-400/35 rounded-xl outline-none"></textarea>
             </div>
           </div>
         </div>
 
         <!-- メモ（長期条件・売却日など） -->
         <div>
-          <label class="block text-[11px] font-extrabold text-gray-500 mb-1">メモ（長期保有条件・売却メモなど）</label>
+          <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">メモ（長期保有条件・売却メモなど）</label>
           <input id="fMemo" type="text" placeholder="例：1年以上保有でアップ / NISA口座"
-            class="w-full px-3 py-2.5 text-xs font-medium bg-gray-50 border-2 border-gray-100 focus:border-pop-pink focus:bg-white rounded-2xl outline-none" />
+            class="w-full px-3 py-2.5 text-xs font-medium bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
         </div>
 
         <!-- 保存ボタン -->
         <div class="pt-2 flex gap-2">
           <button type="button" onclick="closeFormModal()"
-            class="w-1/3 py-3 rounded-2xl bg-gray-100 text-gray-600 font-extrabold text-sm">キャンセル</button>
+            class="w-1/3 py-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-extrabold text-sm">キャンセル</button>
           <button type="submit"
-            class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm shadow-md active:scale-95 transition">
+            class="flex-1 py-3 rounded-2xl bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm shadow-pop active:scale-95 transition">
             保存する ✨
           </button>
         </div>
@@ -491,12 +501,12 @@
   </div>
 
   <!-- ==================== 確認ダイアログ（confirm代替） ==================== -->
-  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/45 backdrop-blur-sm flex items-center justify-center p-5">
-    <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl animate-pop text-center space-y-4">
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="w-full max-w-xs bg-pop-card border border-zinc-800 rounded-3xl p-5 shadow-2xl animate-pop text-center space-y-4">
       <div id="confirmIcon" class="text-4xl">🤔</div>
       <div>
-        <h4 id="confirmTitle" class="text-base font-extrabold text-pop-ink">確認</h4>
-        <p id="confirmMessage" class="text-xs text-gray-500 mt-1 leading-relaxed"></p>
+        <h4 id="confirmTitle" class="text-base font-extrabold text-white">確認</h4>
+        <p id="confirmMessage" class="text-xs text-zinc-400 mt-1 leading-relaxed"></p>
       </div>
       <div id="confirmActions" class="flex flex-col gap-2 pt-1">
         <!-- JSでボタンを動的に配置 -->
@@ -505,7 +515,7 @@
   </div>
 
   <!-- ==================== トースト通知 ==================== -->
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-pop-ink text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-lg animate-pop">
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-gradient-to-r from-pop-pink to-pop-coral text-white text-xs font-extrabold px-4 py-2.5 rounded-full shadow-pop animate-pop">
     メッセージ
   </div>
 
@@ -516,12 +526,12 @@
     const STORAGE_KEY = 'yutai_pocket_data_v2';
 
     const CATEGORIES = {
-      food:    { label: '飲食',     emoji: '🍽️', bg: 'bg-orange-100', text: 'text-orange-700', hex: '#FB923C' },
-      shop:    { label: '買物',     emoji: '🛒', bg: 'bg-pink-100',   text: 'text-pink-700',   hex: '#F472B6' },
-      money:   { label: '金券',     emoji: '💳', bg: 'bg-amber-100',  text: 'text-amber-700',  hex: '#FBBF24' },
-      catalog: { label: 'カタログ', emoji: '📖', bg: 'bg-purple-100', text: 'text-purple-700', hex: '#A78BFA' },
-      leisure: { label: 'レジャー', emoji: '🎡', bg: 'bg-sky-100',    text: 'text-sky-700',    hex: '#38BDF8' },
-      other:   { label: 'その他',   emoji: '🎁', bg: 'bg-emerald-100',text: 'text-emerald-700',hex: '#34D399' }
+      food:    { label: '飲食',     emoji: '🍽️', bg: 'bg-orange-500/20',  text: 'text-orange-300',  hex: '#FB923C' },
+      shop:    { label: '買物',     emoji: '🛒', bg: 'bg-pink-500/20',    text: 'text-pink-300',    hex: '#F472B6' },
+      money:   { label: '金券',     emoji: '💳', bg: 'bg-amber-500/20',   text: 'text-amber-300',   hex: '#FBBF24' },
+      catalog: { label: 'カタログ', emoji: '📖', bg: 'bg-purple-500/20',  text: 'text-purple-300',  hex: '#A78BFA' },
+      leisure: { label: 'レジャー', emoji: '🎡', bg: 'bg-sky-500/20',     text: 'text-sky-300',     hex: '#38BDF8' },
+      other:   { label: 'その他',   emoji: '🎁', bg: 'bg-emerald-500/20', text: 'text-emerald-300', hex: '#34D399' }
     };
 
     // 優待品別の分類マスタ（優待内容テキストから自動判定）
@@ -545,20 +555,20 @@
       other: 'other'
     };
 
-    // 月ごとのポップなカラー
+    // 月ごとのポップなカラー（ダーク背景に映える透過＋ビビッド設計）
     const MONTH_COLORS = {
-      1:  { bg: 'bg-rose-500',    soft: 'bg-rose-50 text-rose-600 border-rose-200',       hex: '#F43F5E' },
-      2:  { bg: 'bg-pink-500',    soft: 'bg-pink-50 text-pink-600 border-pink-200',       hex: '#EC4899' },
-      3:  { bg: 'bg-fuchsia-500', soft: 'bg-fuchsia-50 text-fuchsia-600 border-fuchsia-200', hex: '#D946EF' },
-      4:  { bg: 'bg-purple-500',  soft: 'bg-purple-50 text-purple-600 border-purple-200', hex: '#A855F7' },
-      5:  { bg: 'bg-indigo-500',  soft: 'bg-indigo-50 text-indigo-600 border-indigo-200', hex: '#6366F1' },
-      6:  { bg: 'bg-sky-500',     soft: 'bg-sky-50 text-sky-600 border-sky-200',          hex: '#0EA5E9' },
-      7:  { bg: 'bg-cyan-500',    soft: 'bg-cyan-50 text-cyan-600 border-cyan-200',       hex: '#06B6D4' },
-      8:  { bg: 'bg-teal-500',    soft: 'bg-teal-50 text-teal-600 border-teal-200',       hex: '#14B8A6' },
-      9:  { bg: 'bg-emerald-500', soft: 'bg-emerald-50 text-emerald-600 border-emerald-200', hex: '#10B981' },
-      10: { bg: 'bg-lime-500',    soft: 'bg-lime-50 text-lime-700 border-lime-200',       hex: '#84CC16' },
-      11: { bg: 'bg-amber-500',   soft: 'bg-amber-50 text-amber-700 border-amber-200',    hex: '#F59E0B' },
-      12: { bg: 'bg-orange-500',  soft: 'bg-orange-50 text-orange-600 border-orange-200', hex: '#F97316' }
+      1:  { bg: 'bg-rose-500',    soft: 'bg-rose-500/15 text-rose-300 border-rose-500/35',          hex: '#F43F5E' },
+      2:  { bg: 'bg-pink-500',    soft: 'bg-pink-500/15 text-pink-300 border-pink-500/35',          hex: '#EC4899' },
+      3:  { bg: 'bg-fuchsia-500', soft: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/35', hex: '#D946EF' },
+      4:  { bg: 'bg-purple-500',  soft: 'bg-purple-500/15 text-purple-300 border-purple-500/35',    hex: '#A855F7' },
+      5:  { bg: 'bg-indigo-500',  soft: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/35',    hex: '#6366F1' },
+      6:  { bg: 'bg-sky-500',     soft: 'bg-sky-500/15 text-sky-300 border-sky-500/35',             hex: '#0EA5E9' },
+      7:  { bg: 'bg-cyan-500',    soft: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/35',          hex: '#06B6D4' },
+      8:  { bg: 'bg-teal-500',    soft: 'bg-teal-500/15 text-teal-300 border-teal-500/35',          hex: '#14B8A6' },
+      9:  { bg: 'bg-emerald-500', soft: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35', hex: '#10B981' },
+      10: { bg: 'bg-lime-500',    soft: 'bg-lime-500/15 text-lime-300 border-lime-500/35',          hex: '#84CC16' },
+      11: { bg: 'bg-amber-500',   soft: 'bg-amber-500/15 text-amber-300 border-amber-500/35',       hex: '#F59E0B' },
+      12: { bg: 'bg-orange-500',  soft: 'bg-orange-500/15 text-orange-300 border-orange-500/35',    hex: '#F97316' }
     };
 
     // 初期登録データ（全53銘柄・月別83件）
@@ -748,12 +758,12 @@
         const navEl = document.getElementById(`nav-${t}`);
         if (t === tab) {
           viewEl.classList.remove('hidden');
-          navEl.classList.add('text-pop-pink', 'bg-pink-50');
-          navEl.classList.remove('text-gray-400');
+          navEl.classList.add('text-pop-pink', 'bg-pink-500/15');
+          navEl.classList.remove('text-zinc-500');
         } else {
           viewEl.classList.add('hidden');
-          navEl.classList.remove('text-pop-pink', 'bg-pink-50');
-          navEl.classList.add('text-gray-400');
+          navEl.classList.remove('text-pop-pink', 'bg-pink-500/15');
+          navEl.classList.add('text-zinc-500');
         }
       });
 
@@ -761,10 +771,24 @@
       if (tab === 'list') {
         fab.classList.remove('hidden');
         renderAll();
+        requestAnimationFrame(() => scrollToActiveMonth(true));
       } else {
         fab.classList.add('hidden');
         if (tab === 'stats') renderStats();
       }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setStatusFilter(status) {
+      statusFilter = status;
+      renderAll();
+    }
+
+    function selectMonth(m) {
+      selectedMonth = m;
+      renderAll();
+      requestAnimationFrame(() => scrollToActiveMonth(false));
+    }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -797,7 +821,7 @@
       const allStocks = countUniqueStocks(items);
 
       document.getElementById('headerTotalValue').innerHTML =
-        `¥${totalVal.toLocaleString()} <span class="text-[10px] font-bold text-gray-500">(${holdingStocks}銘柄)</span>`;
+        `¥${totalVal.toLocaleString()} <span class="text-[10px] font-bold text-zinc-400">(${holdingStocks}銘柄)</span>`;
 
       document.getElementById('count-holding').textContent = holdingStocks;
       document.getElementById('count-sold').textContent = soldStocks;
@@ -808,7 +832,7 @@
         if (statusFilter === st) {
           btn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all bg-gradient-to-r from-pop-pink to-pop-coral text-white shadow-sm';
         } else {
-          btn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all text-gray-500 hover:bg-white/60';
+          btn.className = 'py-2 rounded-xl text-xs font-extrabold transition-all text-zinc-400 hover:bg-zinc-800/70 hover:text-zinc-200';
         }
       });
     }
@@ -818,7 +842,7 @@
       const baseList = items.filter(i => statusFilter === 'all' || i.status === statusFilter);
 
       let html = `
-        <button onclick="selectMonth('all')"
+        <button onclick="selectMonth('all')" ${selectedMonth === 'all' ? 'data-active-month="true"' : ''}
           class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border-2 transition-all active:scale-95 ${
             selectedMonth === 'all'
               ? 'bg-pop-ink text-white border-pop-ink shadow-sm'
@@ -838,11 +862,11 @@
               isSelected
                 ? `${mc.bg} text-white border-transparent shadow-md`
                 : cnt > 0
-                  ? `${mc.soft} hover:opacity-80`
-                  : 'bg-white/60 text-gray-300 border-gray-100'
+                  ? `${mc.soft} hover:opacity-85`
+                  : 'bg-pop-well text-zinc-600 border-zinc-800/80'
             }">
             <span>${m}月</span>
-            <span class="text-[10px] ${isSelected ? 'bg-white/25 px-1.5 rounded-full' : 'opacity-75'}">${cnt}</span>
+            <span class="text-[10px] ${isSelected ? 'bg-black/25 px-1.5 rounded-full' : 'opacity-80'}">${cnt}</span>
           </button>
         `;
       }
@@ -850,10 +874,22 @@
       container.innerHTML = html;
     }
 
-    function scrollToActiveMonth() {
-      const activeBtn = document.querySelector('#monthSelector [data-active-month="true"]');
-      if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
-        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    function scrollToActiveMonth(instant = false) {
+      const container = document.getElementById('monthSelector');
+      const activeBtn = container ? container.querySelector('[data-active-month="true"]') : null;
+      if (!container || !activeBtn) return;
+
+      // 選択中の月ボタンがバー内でしっかり見える位置（中央寄せ）へスクロール
+      const targetLeft = activeBtn.offsetLeft - (container.clientWidth / 2) + (activeBtn.offsetWidth / 2);
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const clampedLeft = Math.max(0, Math.min(targetLeft, maxScroll));
+
+      if (instant) {
+        container.scrollLeft = clampedLeft;
+      } else if (typeof container.scrollTo === 'function') {
+        container.scrollTo({ left: clampedLeft, behavior: 'smooth' });
+      } else {
+        container.scrollLeft = clampedLeft;
       }
     }
 
@@ -890,10 +926,10 @@
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-white rounded-3xl p-8 text-center shadow-card border border-pink-100 space-y-2 animate-pop">
+          <div class="bg-pop-card rounded-3xl p-8 text-center shadow-card border border-zinc-800 space-y-2 animate-pop">
             <div class="text-4xl">🎈</div>
-            <div class="text-sm font-extrabold text-pop-ink">表示する優待がありません</div>
-            <p class="text-xs text-gray-400">条件を変えるか、右下の「＋ 優待を追加」から登録してみてください。</p>
+            <div class="text-sm font-extrabold text-white">表示する優待がありません</div>
+            <p class="text-xs text-zinc-400">条件を変えるか、右下の「＋ 優待を追加」から登録してみてください。</p>
           </div>
         `;
         return;
@@ -929,9 +965,9 @@
                 <span class="${mc.bg} text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-xs">
                   ${m}月権利
                 </span>
-                <span class="text-xs font-extrabold text-gray-500">${list.length}件</span>
+                <span class="text-xs font-extrabold text-zinc-400">${list.length}件</span>
               </div>
-              <span class="text-xs font-extrabold text-pink-500">目安合計 ¥${monthVal.toLocaleString()}</span>
+              <span class="text-xs font-extrabold text-pop-pink">目安合計 ¥${monthVal.toLocaleString()}</span>
             </div>
 
             <!-- 優待カードグリッド（スマホ1列／Fold開いた画面2列／横画面3列） -->
@@ -948,50 +984,50 @@
       const isSold = item.status === 'sold';
       const valNum = Number(item.value) || 0;
       const freqBadge = freq >= 2
-        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-100 text-sky-700">年${freq}回</span>`
+        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/25">年${freq}回</span>`
         : '';
 
       return `
-        <article class="bg-white rounded-3xl p-4 shadow-card border-2 ${isSold ? 'border-gray-200 opacity-75' : 'border-pink-100/80'} flex flex-col justify-between gap-3 transition hover:shadow-pop">
+        <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${isSold ? 'border-zinc-800/70 opacity-65' : 'border-zinc-800 hover:border-pink-500/40'} flex flex-col justify-between gap-3 transition hover:shadow-pop">
           <div class="space-y-2.5">
             <!-- 上段：コード・銘柄名・金額 -->
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-gray-100 text-gray-600">${escapeHtml(item.code)}</span>
+                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-pop-well text-zinc-300 border border-zinc-800">${escapeHtml(item.code)}</span>
                   <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${cat.bg} ${cat.text}">${cat.emoji} ${cat.label}</span>
                   ${freqBadge}
-                  ${isSold ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-gray-200 text-gray-600">👋 売却済</span>' : ''}
+                  ${isSold ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">👋 売却済</span>' : ''}
                 </div>
-                <h3 class="text-sm font-extrabold text-pop-ink leading-snug break-words">${escapeHtml(item.name)}</h3>
+                <h3 class="text-sm font-extrabold text-white leading-snug break-words">${escapeHtml(item.name)}</h3>
               </div>
               <div class="text-right shrink-0">
-                <div class="text-sm font-extrabold ${valNum > 0 ? 'text-pop-pink' : 'text-gray-400'}">
+                <div class="text-sm font-extrabold ${valNum > 0 ? 'text-pop-pink' : 'text-zinc-500'}">
                   ${valNum > 0 ? `¥${valNum.toLocaleString()}` : '目安未設定'}
                 </div>
-                <div class="text-[10px] font-bold text-gray-400">${Number(item.shares || 0).toLocaleString()}株</div>
+                <div class="text-[10px] font-bold text-zinc-400">${Number(item.shares || 0).toLocaleString()}株</div>
               </div>
             </div>
 
             <!-- 優待内容ボックス -->
-            <div class="bg-pop-bg rounded-2xl px-3 py-2.5 border border-pink-100/70">
-              <p class="text-xs font-bold text-pop-ink leading-relaxed break-words">${escapeHtml(item.content)}</p>
-              ${item.memo ? `<p class="text-[11px] text-gray-500 mt-1.5 pt-1.5 border-t border-pink-100/70 leading-relaxed break-words">📝 ${escapeHtml(item.memo)}</p>` : ''}
+            <div class="bg-pop-well rounded-2xl px-3 py-2.5 border border-zinc-800/90">
+              <p class="text-xs font-bold text-zinc-100 leading-relaxed break-words">${escapeHtml(item.content)}</p>
+              ${item.memo ? `<p class="text-[11px] text-zinc-400 mt-1.5 pt-1.5 border-t border-zinc-800 leading-relaxed break-words">📝 ${escapeHtml(item.memo)}</p>` : ''}
             </div>
           </div>
 
           <!-- 下段アクションボタン -->
           <div class="flex items-center gap-1.5 pt-1">
             <button onclick="openFormModal('${escapeHtml(item.id)}')"
-              class="flex-1 py-2 px-2.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-600 text-[11px] font-extrabold transition active:scale-95">
+              class="flex-1 py-2 px-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/25 text-[11px] font-extrabold transition active:scale-95">
               ✏️ 内容編集
             </button>
             <button onclick="toggleStatus('${escapeHtml(item.id)}')"
-              class="flex-1 py-2 px-2.5 rounded-xl ${isSold ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700' : 'bg-amber-50 hover:bg-amber-100 text-amber-700'} text-[11px] font-extrabold transition active:scale-95">
+              class="flex-1 py-2 px-2.5 rounded-xl ${isSold ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/25'} text-[11px] font-extrabold transition active:scale-95">
               ${isSold ? '🔄 再保有する' : '👋 売却にする'}
             </button>
             <button onclick="askDelete('${escapeHtml(item.id)}')" aria-label="削除"
-              class="py-2 px-2.5 rounded-xl bg-gray-50 hover:bg-rose-50 text-gray-400 hover:text-rose-500 text-[11px] font-extrabold transition active:scale-95">
+              class="py-2 px-2.5 rounded-xl bg-pop-well hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 border border-zinc-800 text-[11px] font-extrabold transition active:scale-95">
               🗑️
             </button>
           </div>
@@ -1031,7 +1067,7 @@
             },
             {
               label: `${target.month}月分だけ${actionLabel}にする`,
-              className: 'w-full py-2.5 rounded-2xl bg-amber-50 text-amber-700 border border-amber-200 font-extrabold text-xs',
+              className: 'w-full py-2.5 rounded-2xl bg-amber-500/15 text-amber-300 border border-amber-400/35 font-extrabold text-xs',
               onClick: () => {
                 target.status = nextStatus;
                 target.updatedAt = getTodayStr();
@@ -1042,7 +1078,7 @@
             },
             {
               label: 'キャンセル',
-              className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-extrabold text-xs',
+              className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
               onClick: () => {}
             }
           ]
@@ -1077,7 +1113,7 @@
       if (sameCodeItems.length > 1) {
         actions.push({
           label: `この銘柄を全${sameCodeItems.length}件まとめて削除`,
-          className: 'w-full py-2.5 rounded-2xl bg-rose-50 text-rose-600 border border-rose-200 font-extrabold text-xs',
+          className: 'w-full py-2.5 rounded-2xl bg-rose-500/15 text-rose-300 border border-rose-400/35 font-extrabold text-xs',
           onClick: () => {
             const c = String(target.code).trim();
             items = items.filter(i => String(i.code).trim() !== c);
@@ -1090,7 +1126,7 @@
 
       actions.push({
         label: 'キャンセル',
-        className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-extrabold text-xs',
+        className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
         onClick: () => {}
       });
 
@@ -1115,7 +1151,7 @@
             class="py-2 px-2 rounded-xl text-xs font-extrabold border-2 transition ${
               active
                 ? 'bg-pop-pink text-white border-pop-pink shadow-xs'
-                : 'bg-gray-50 text-gray-600 border-gray-100 hover:border-pink-200'
+                : 'bg-pop-well text-zinc-300 border-zinc-800 hover:border-pink-500/40'
             }">
             ${cat.emoji} ${cat.label}
           </button>
@@ -1144,7 +1180,7 @@
             } ${
               active
                 ? 'bg-pop-pink text-white border-pop-pink shadow-xs'
-                : 'bg-white text-gray-600 border-pink-100 hover:border-pink-300'
+                : 'bg-pop-well text-zinc-300 border-zinc-800 hover:border-pink-500/40'
             }">
             ${labelText}
           </button>
@@ -1301,7 +1337,7 @@
       const valid = segments.filter(s => s.amount > 0);
       const total = valid.reduce((sum, s) => sum + s.amount, 0);
       if (total <= 0) {
-        return `<div class="text-center text-xs text-gray-400 py-8">集計できるデータがありません</div>`;
+        return `<div class="text-center text-xs text-zinc-500 py-8">集計できるデータがありません</div>`;
       }
 
       const cx = 100;
@@ -1348,7 +1384,7 @@
           ].join(' ');
 
           return `
-            <path d="${d}" fill="${seg.color}" stroke="#FFFFFF" stroke-width="2"
+            <path d="${d}" fill="${seg.color}" stroke="#1B1B27" stroke-width="2.2"
               class="cursor-pointer hover:opacity-85 transition"
               onclick="${seg.onClick}">
               <title>${escapeHtml(seg.title)}</title>
@@ -1359,10 +1395,10 @@
 
       return `
         <div class="flex justify-center">
-          <svg viewBox="0 0 200 200" class="w-48 h-48 md:w-52 md:h-52 drop-shadow-xs">
+          <svg viewBox="0 0 200 200" class="w-48 h-48 md:w-52 md:h-52 drop-shadow-md">
             ${svgPaths}
-            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#6B7280" font-size="10" font-weight="700">${escapeHtml(centerTop)}</text>
-            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#2D2A32" font-size="14" font-weight="800">${escapeHtml(centerBottom)}</text>
+            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">${escapeHtml(centerTop)}</text>
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="800">${escapeHtml(centerBottom)}</text>
           </svg>
         </div>
       `;
@@ -1384,13 +1420,13 @@
         const el = document.getElementById(`chart-type-${t}`);
         el.className = chartType === t
           ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-pink text-white shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-pink-500';
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
       });
       ['value', 'count'].forEach(m => {
         const el = document.getElementById(`chart-metric-${m}`);
         el.className = chartMetric === m
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-amber-500 text-white shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-amber-700';
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-yellow text-zinc-950 shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
       });
 
       // トグルボタン見た目更新（ジャンル別）
@@ -1398,13 +1434,13 @@
         const el = document.getElementById(`cat-chart-type-${t}`);
         el.className = catChartType === t
           ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-pink text-white shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-pink-500';
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
       });
       ['value', 'count'].forEach(m => {
         const el = document.getElementById(`cat-chart-metric-${m}`);
         el.className = catChartMetric === m
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-amber-500 text-white shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-amber-700';
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-yellow text-zinc-950 shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
       });
 
       // --- 1. 月別グラフ ---
@@ -1437,13 +1473,13 @@
                 const pct = totalMonthMetric > 0 ? Math.round((r.metricVal / totalMonthMetric) * 100) : 0;
                 return `
                   <button onclick="jumpToMonth(${r.month})"
-                    class="flex flex-col bg-pop-bg hover:bg-pink-50 border border-pink-100 rounded-2xl p-2 text-left transition active:scale-95">
+                    class="flex flex-col bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 hover:border-pink-500/40 rounded-2xl p-2 text-left transition active:scale-95">
                     <div class="flex items-center justify-between">
-                      <span class="flex items-center gap-1 text-xs font-extrabold text-pop-ink">
+                      <span class="flex items-center gap-1 text-xs font-extrabold text-white">
                         <span class="w-2.5 h-2.5 rounded-full" style="background-color:${r.color}"></span>
                         ${r.month}月
                       </span>
-                      <span class="text-[10px] font-bold text-gray-400">${pct}%</span>
+                      <span class="text-[10px] font-bold text-zinc-400">${pct}%</span>
                     </div>
                     <div class="text-[11px] font-extrabold text-pop-pink mt-0.5">
                       ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
@@ -1452,7 +1488,7 @@
                 `;
               }).join('')}
             </div>
-            <p class="text-[10px] text-center text-gray-400 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
+            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
           </div>
         `;
       } else {
@@ -1463,20 +1499,20 @@
               const widthPct = Math.round((r.metricVal / maxMonthMetric) * 100);
               return `
                 <button onclick="jumpToMonth(${r.month})" class="w-full flex items-center gap-2.5 text-left active:scale-98 transition">
-                  <span class="w-9 text-xs font-extrabold text-gray-600 shrink-0">${r.month}月</span>
-                  <div class="flex-1 bg-gray-100 h-6 rounded-full overflow-hidden p-0.5">
+                  <span class="w-9 text-xs font-extrabold text-zinc-300 shrink-0">${r.month}月</span>
+                  <div class="flex-1 bg-pop-well border border-zinc-800/80 h-6 rounded-full overflow-hidden p-0.5">
                     <div class="h-full rounded-full transition-all duration-300" style="width:${r.metricVal > 0 ? Math.max(6, widthPct) : 0}%; background-color:${r.color}"></div>
                   </div>
                   <div class="w-24 text-right shrink-0">
-                    <div class="text-xs font-extrabold text-pop-ink leading-tight">
+                    <div class="text-xs font-extrabold text-white leading-tight">
                       ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
                     </div>
-                    <div class="text-[10px] font-bold text-gray-400">${r.count}件</div>
+                    <div class="text-[10px] font-bold text-zinc-400">${r.count}件</div>
                   </div>
                 </button>
               `;
             }).join('')}
-            <p class="text-[10px] text-center text-gray-400 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
+            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
           </div>
         `;
       }
@@ -1493,7 +1529,7 @@
       const catTotalMetric = catRows.reduce((s, r) => s + r.metricVal, 0);
 
       if (catRows.length === 0) {
-        catEl.innerHTML = `<div class="text-center text-xs text-gray-400 py-4">保有中のデータがありません</div>`;
+        catEl.innerHTML = `<div class="text-center text-xs text-zinc-500 py-4">保有中のデータがありません</div>`;
       } else if (catChartType === 'pie') {
         const catSegments = catRows.map(r => ({
           amount: r.metricVal,
@@ -1513,22 +1549,22 @@
                 const pct = catTotalMetric > 0 ? Math.round((r.metricVal / catTotalMetric) * 100) : 0;
                 return `
                   <button onclick="jumpToCategory('${r.key}')"
-                    class="flex items-center justify-between gap-1.5 bg-gray-50 hover:bg-pink-50 border border-gray-100 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
+                    class="flex items-center justify-between gap-1.5 bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 hover:border-pink-500/40 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${r.hex}"></span>
-                      <span class="text-xs font-extrabold text-pop-ink truncate">${r.emoji} ${r.label}</span>
+                      <span class="text-xs font-extrabold text-white truncate">${r.emoji} ${r.label}</span>
                     </div>
                     <div class="text-right shrink-0">
-                      <div class="text-[11px] font-extrabold text-pop-ink leading-tight">
+                      <div class="text-[11px] font-extrabold text-white leading-tight">
                         ${catChartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
                       </div>
-                      <div class="text-[10px] font-bold text-gray-400">${pct}% (${r.count}件)</div>
+                      <div class="text-[10px] font-bold text-zinc-400">${pct}% (${r.count}件)</div>
                     </div>
                   </button>
                 `;
               }).join('')}
             </div>
-            <p class="text-[10px] text-center text-gray-400 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
+            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
           </div>
         `;
       } else {
@@ -1540,20 +1576,20 @@
               const pct = catTotalMetric > 0 ? Math.round((r.metricVal / catTotalMetric) * 100) : 0;
               return `
                 <button onclick="jumpToCategory('${r.key}')" class="w-full flex items-center gap-2.5 text-left active:scale-98 transition">
-                  <span class="w-20 text-xs font-extrabold text-gray-700 shrink-0 truncate">${r.emoji} ${r.label}</span>
-                  <div class="flex-1 bg-gray-100 h-6 rounded-full overflow-hidden p-0.5">
+                  <span class="w-20 text-xs font-extrabold text-zinc-200 shrink-0 truncate">${r.emoji} ${r.label}</span>
+                  <div class="flex-1 bg-pop-well border border-zinc-800/80 h-6 rounded-full overflow-hidden p-0.5">
                     <div class="h-full rounded-full transition-all duration-300" style="width:${r.metricVal > 0 ? Math.max(6, widthPct) : 0}%; background-color:${r.hex}"></div>
                   </div>
                   <div class="w-24 text-right shrink-0">
-                    <div class="text-xs font-extrabold text-pop-ink leading-tight">
+                    <div class="text-xs font-extrabold text-white leading-tight">
                       ${catChartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
                     </div>
-                    <div class="text-[10px] font-bold text-gray-400">${pct}%</div>
+                    <div class="text-[10px] font-bold text-zinc-400">${pct}%</div>
                   </div>
                 </button>
               `;
             }).join('')}
-            <p class="text-[10px] text-center text-gray-400 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
+            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
           </div>
         `;
       }
@@ -1576,7 +1612,7 @@
       }));
 
       rewardEl.innerHTML = rewardRows.length === 0
-        ? `<div class="text-center text-xs text-gray-400 py-4">保有中のデータがありません</div>`
+        ? `<div class="text-center text-xs text-zinc-500 py-4">保有中のデータがありません</div>`
         : `
           <div class="space-y-3 animate-pop">
             ${buildDonutSvg(
@@ -1589,22 +1625,22 @@
                 const pct = rewardTotalMetric > 0 ? Math.round((r.metricVal / rewardTotalMetric) * 100) : 0;
                 return `
                   <button onclick="jumpToRewardType('${r.key}')"
-                    class="flex items-center justify-between gap-1.5 bg-pop-bg hover:bg-pink-50 border border-pink-100/80 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
+                    class="flex items-center justify-between gap-1.5 bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 hover:border-pink-500/40 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
                     <div class="flex items-center gap-1.5 min-w-0">
                       <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${r.hex}"></span>
-                      <span class="text-xs font-extrabold text-pop-ink truncate">${r.emoji} ${r.label}</span>
+                      <span class="text-xs font-extrabold text-white truncate">${r.emoji} ${r.label}</span>
                     </div>
                     <div class="text-right shrink-0">
-                      <div class="text-[11px] font-extrabold text-pop-ink leading-tight">
+                      <div class="text-[11px] font-extrabold text-white leading-tight">
                         ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
                       </div>
-                      <div class="text-[10px] font-bold text-gray-400">${pct}% (${r.count}件)</div>
+                      <div class="text-[10px] font-bold text-zinc-400">${pct}% (${r.count}件)</div>
                     </div>
                   </button>
                 `;
               }).join('')}
             </div>
-            <p class="text-[10px] text-center text-gray-400 pt-1">💡 優待品をタップすると該当銘柄だけに絞り込みます</p>
+            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 優待品をタップすると該当銘柄だけに絞り込みます</p>
           </div>
         `;
     }
@@ -1722,7 +1758,7 @@
         actions: [
           {
             label: '初期データに戻す',
-            className: 'w-full py-2.5 rounded-2xl bg-amber-500 text-white font-extrabold text-xs shadow-sm',
+            className: 'w-full py-2.5 rounded-2xl bg-amber-500 text-zinc-950 font-extrabold text-xs shadow-sm',
             onClick: () => {
               items = DEFAULT_ITEMS.map(item => ({ ...item }));
               saveData();
@@ -1732,7 +1768,7 @@
           },
           {
             label: 'キャンセル',
-            className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-extrabold text-xs',
+            className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
             onClick: () => {}
           }
         ]
@@ -1757,7 +1793,7 @@
           },
           {
             label: 'キャンセル',
-            className: 'w-full py-2 rounded-2xl bg-gray-100 text-gray-500 font-extrabold text-xs',
+            className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
             onClick: () => {}
           }
         ]
@@ -1809,10 +1845,13 @@
     function init() {
       loadData();
       switchTab('list');
-      setTimeout(scrollToActiveMonth, 60);
+      requestAnimationFrame(() => scrollToActiveMonth(true));
+      setTimeout(() => scrollToActiveMonth(true), 200);
     }
 
     window.addEventListener('DOMContentLoaded', init);
+    window.addEventListener('load', () => scrollToActiveMonth(true));
+    window.addEventListener('resize', () => scrollToActiveMonth(true));
   </script>
 </body>
 </html>
