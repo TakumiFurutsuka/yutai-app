@@ -789,18 +789,6 @@
       renderAll();
       requestAnimationFrame(() => scrollToActiveMonth(false));
     }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function setStatusFilter(status) {
-      statusFilter = status;
-      renderAll();
-    }
-
-    function selectMonth(m) {
-      selectedMonth = m;
-      renderAll();
-    }
 
     // =========================================================
     // ヘッダー・件数・権利月ピル描画
