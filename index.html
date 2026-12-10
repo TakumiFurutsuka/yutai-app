@@ -368,16 +368,32 @@
         <input type="hidden" id="editId" />
 
         <!-- コード & 銘柄名 -->
-        <div class="grid grid-cols-3 gap-2.5">
-          <div>
-            <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">証券コード</label>
-            <input id="fCode" type="text" required placeholder="8267" maxlength="10"
-              class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
+        <div class="space-y-2">
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">証券コード</label>
+              <input id="fCode" type="text" required placeholder="8267" maxlength="10"
+                oninput="handleCodeInput()"
+                class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">銘柄名</label>
+              <input id="fName" type="text" required placeholder="イオン"
+                oninput="handleNameInput()"
+                class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
+            </div>
           </div>
-          <div class="col-span-2">
-            <label class="block text-[11px] font-extrabold text-zinc-400 mb-1">銘柄名</label>
-            <input id="fName" type="text" required placeholder="イオン"
-              class="w-full px-3 py-2.5 text-sm font-bold bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
+
+          <!-- 自動補完ボタン & 候補表示 -->
+          <div class="flex items-center justify-between gap-2">
+            <button type="button" id="btnLookupStock" onclick="lookupStockInfo()"
+              class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/35 text-[11px] font-extrabold flex items-center gap-1 active:scale-95 transition">
+              <span>🔎</span> コード⇔企業名を自動で埋める
+            </button>
+            <span id="lookupStatus" class="text-[10px] font-bold text-zinc-400 truncate"></span>
+          </div>
+          <div id="stockSuggestBox" class="hidden flex flex-wrap gap-1.5 pt-0.5">
+            <!-- JSで候補ボタンを生成 -->
           </div>
         </div>
 
@@ -656,6 +672,42 @@
       { id: "init-12-3053", code: "3053", name: "ペッパーフードサービス", month: 12, shares: 100, category: "food", content: "食事券 5,000円分", value: 5000, status: "holding", memo: "6月末・12月末", updatedAt: "2026-12-09" },
       { id: "init-12-2752", code: "2752", name: "フジオフードG本社", month: 12, shares: 100, category: "food", content: "食事券（3,000円分等）または自社関連商品", value: 3000, status: "holding", memo: "6月末・12月末", updatedAt: "2026-12-09" },
       { id: "init-12-3962", code: "3962", name: "チェンジHD", month: 12, shares: 300, category: "money", content: "デジタルギフト 7,500円相当", value: 7500, status: "holding", memo: "6月末・12月末。1年未満7,500円/1年以上8,500円/2年以上10,000円", updatedAt: "2026-12-09" }
+    ];
+
+    // よく使われる人気優待・主要上場銘柄の簡易辞書（オフラインでも即補完）
+    const STOCK_MASTER = [
+      ["2502","アサヒグループHD"],["2503","キリンHD"],["2593","伊藤園"],["2670","エービーシー・マート"],
+      ["2702","日本マクドナルドHD"],["2782","セリア"],["2801","キッコーマン"],["2802","味の素"],
+      ["2809","キユーピー"],["2811","カゴメ"],["2897","日清食品HD"],["2914","JT"],
+      ["3046","ジンズHD"],["3064","MonotaRO"],["3086","J.フロントリテイリング"],["3092","ZOZO"],
+      ["3099","三越伊勢丹HD"],["3197","すかいらーくHD"],["3288","オープンハウスグループ"],["3349","コスモス薬品"],
+      ["3382","セブン&アイHD"],["3397","トリドールHD"],["3549","クスリのアオキHD"],["3563","FOOD & LIFE COMPANIES"],
+      ["4502","武田薬品工業"],["4503","アステラス製薬"],["4523","エーザイ"],["4568","第一三共"],
+      ["4661","オリエンタルランド"],["4689","LINEヤフー"],["4755","楽天グループ"],["4901","富士フイルムHD"],
+      ["4911","資生堂"],["4912","ライオン"],["4922","コーセー"],["5108","ブリヂストン"],
+      ["5401","日本製鉄"],["6098","リクルートHD"],["6178","日本郵政"],["6301","コマツ"],
+      ["6367","ダイキン工業"],["6501","日立製作所"],["6503","三菱電機"],["6594","ニデック"],
+      ["6701","NEC"],["6702","富士通"],["6752","パナソニックHD"],["6758","ソニーグループ"],
+      ["6857","アドバンテスト"],["6861","キーエンス"],["6902","デンソー"],["6954","ファナック"],
+      ["6971","京セラ"],["6981","村田製作所"],["7011","三菱重工業"],["7201","日産自動車"],
+      ["7203","トヨタ自動車"],["7267","ホンダ"],["7269","スズキ"],["7270","SUBARU"],
+      ["7453","良品計画"],["7532","パン・パシフィック・インターナショナルHD"],["7550","ゼンショーHD"],["7581","サイゼリヤ"],
+      ["7616","コロワイド"],["7649","スギHD"],["7733","オリンパス"],["7741","HOYA"],
+      ["7751","キヤノン"],["7832","バンダイナムコHD"],["7974","任天堂"],["8001","伊藤忠商事"],
+      ["8002","丸紅"],["8015","豊田通商"],["8031","三井物産"],["8035","東京エレクトロン"],
+      ["8053","住友商事"],["8058","三菱商事"],["8136","サンリオ"],["8179","ロイヤルHD"],
+      ["8227","しまむら"],["8233","高島屋"],["8252","丸井グループ"],["8273","イズミ"],
+      ["8306","三菱UFJフィナンシャル・グループ"],["8316","三井住友フィナンシャルグループ"],["8411","みずほフィナンシャルグループ"],["8473","SBIホールディングス"],
+      ["8591","オリックス"],["8593","三菱HCキャピタル"],["8604","野村HD"],["8630","SOMPO HD"],
+      ["8725","MS&AD"],["8750","第一生命HD"],["8766","東京海上HD"],["8801","三井不動産"],
+      ["8802","三菱地所"],["8830","住友不動産"],["9001","東武鉄道"],["9005","東急"],
+      ["9007","小田急電鉄"],["9008","京王電鉄"],["9009","京成電鉄"],["9020","JR東日本"],
+      ["9021","JR西日本"],["9022","JR東海"],["9041","近鉄グループHD"],["9042","阪急阪神HD"],
+      ["9101","日本郵船"],["9104","商船三井"],["9107","川崎汽船"],["9142","JR九州"],
+      ["9201","日本航空"],["9202","ANA HD"],["9433","KDDI"],["9501","東京電力HD"],
+      ["9502","中部電力"],["9503","関西電力"],["9531","東京ガス"],["9532","大阪ガス"],
+      ["9602","東宝"],["9697","カプコン"],["9735","セコム"],["9843","ニトリHD"],
+      ["9861","吉野家HD"],["9983","ファーストリテイリング"],["9984","ソフトバンクグループ"],["9989","サンドラッグ"]
     ];
 
     // =========================================================
@@ -1129,6 +1181,218 @@
     // =========================================================
     // 追加・編集モーダル
     // =========================================================
+    function getCombinedStockDict() {
+      const map = new Map();
+      // 1. 内蔵マスタ
+      STOCK_MASTER.forEach(([code, name]) => {
+        map.set(String(code).toUpperCase(), { code: String(code).toUpperCase(), name });
+      });
+      // 2. 自分の登録済み・初期データ（優先）
+      DEFAULT_ITEMS.concat(items).forEach(it => {
+        const c = String(it.code || '').trim().toUpperCase();
+        const n = String(it.name || '').trim();
+        if (c && n) map.set(c, { code: c, name: n });
+      });
+      return Array.from(map.values());
+    }
+
+    function setLookupStatus(msg, tone = 'muted') {
+      const el = document.getElementById('lookupStatus');
+      if (!el) return;
+      const colorClass = tone === 'ok'
+        ? 'text-emerald-300'
+        : tone === 'warn'
+          ? 'text-amber-300'
+          : 'text-zinc-400';
+      el.className = `text-[10px] font-bold truncate ${colorClass}`;
+      el.textContent = msg;
+    }
+
+    function renderStockSuggestions(list) {
+      const box = document.getElementById('stockSuggestBox');
+      if (!box) return;
+      if (!list || list.length === 0) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+        return;
+      }
+      box.innerHTML = list.slice(0, 6).map(s => `
+        <button type="button" onclick="applyStockSuggestion('${escapeHtml(s.code)}', '${escapeHtml(s.name)}')"
+          class="px-2.5 py-1 rounded-xl bg-pop-well hover:bg-pink-500/20 border border-zinc-700 hover:border-pop-pink text-[11px] font-bold text-zinc-200 transition active:scale-95">
+          <span class="text-pop-pink mr-1">${escapeHtml(s.code)}</span>${escapeHtml(s.name)}
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    function applyStockSuggestion(code, name) {
+      document.getElementById('fCode').value = code;
+      document.getElementById('fName').value = name;
+      renderStockSuggestions([]);
+      setLookupStatus(`✨ ${code} ${name} を入力しました`, 'ok');
+    }
+
+    function handleCodeInput() {
+      const codeEl = document.getElementById('fCode');
+      const nameEl = document.getElementById('fName');
+      const rawCode = (codeEl.value || '').trim().toUpperCase();
+      setLookupStatus('');
+
+      if (rawCode.length < 3) {
+        renderStockSuggestions([]);
+        return;
+      }
+
+      const dict = getCombinedStockDict();
+      const exact = dict.find(s => s.code === rawCode);
+      if (exact) {
+        if (!nameEl.value.trim()) {
+          nameEl.value = exact.name;
+          setLookupStatus(`✨ 企業名を自動入力しました`, 'ok');
+        }
+        renderStockSuggestions([]);
+        return;
+      }
+
+      const partial = dict.filter(s => s.code.startsWith(rawCode));
+      renderStockSuggestions(partial);
+    }
+
+    function handleNameInput() {
+      const codeEl = document.getElementById('fCode');
+      const nameEl = document.getElementById('fName');
+      const rawName = (nameEl.value || '').trim().toLowerCase();
+      setLookupStatus('');
+
+      if (rawName.length < 2) {
+        renderStockSuggestions([]);
+        return;
+      }
+
+      const dict = getCombinedStockDict();
+      const exact = dict.find(s => s.name.toLowerCase() === rawName);
+      if (exact && !codeEl.value.trim()) {
+        codeEl.value = exact.code;
+        setLookupStatus(`✨ 証券コードを自動入力しました`, 'ok');
+        renderStockSuggestions([]);
+        return;
+      }
+
+      const matches = dict.filter(s => s.name.toLowerCase().includes(rawName));
+      renderStockSuggestions(matches);
+    }
+
+    function cleanCompanyTitle(title) {
+      return String(title || '')
+        .replace(/（.*?）|\(.*?\)/g, '')
+        .replace(/^株式会社|株式会社$/g, '')
+        .trim();
+    }
+
+    async function lookupStockInfo() {
+      const codeEl = document.getElementById('fCode');
+      const nameEl = document.getElementById('fName');
+      const btn = document.getElementById('btnLookupStock');
+      const code = (codeEl.value || '').trim().toUpperCase();
+      const name = (nameEl.value || '').trim();
+
+      if (!code && !name) {
+        setLookupStatus('コードか企業名を入力してください', 'warn');
+        return;
+      }
+
+      const dict = getCombinedStockDict();
+
+      // 1. まずローカル辞書から検索
+      if (code && !name) {
+        const hit = dict.find(s => s.code === code);
+        if (hit) {
+          nameEl.value = hit.name;
+          renderStockSuggestions([]);
+          setLookupStatus('✨ 辞書から企業名を入力しました', 'ok');
+          return;
+        }
+      } else if (name && !code) {
+        const lower = name.toLowerCase();
+        const hit = dict.find(s => s.name.toLowerCase() === lower) || dict.find(s => s.name.toLowerCase().includes(lower));
+        if (hit) {
+          codeEl.value = hit.code;
+          renderStockSuggestions([]);
+          setLookupStatus(`✨ ${hit.name} のコードを入力しました`, 'ok');
+          return;
+        }
+      }
+
+      // 2. 辞書にない場合は Wikipedia日本語版API（CORS対応）でオンライン検索
+      btn.disabled = true;
+      setLookupStatus('🔎 オンラインで検索中...', 'muted');
+
+      try {
+        if (code && !name) {
+          const q = encodeURIComponent(`"証券コード" "${code}" OR "東証" "${code}"`);
+          const res = await fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
+          const data = await res.json();
+          const results = (data.query && data.query.search) || [];
+          const hit = results.find(r => {
+            const plain = (r.snippet || '').replace(/<[^>]+>/g, '');
+            return plain.includes(code) && !/一覧|証券コード/.test(r.title);
+          }) || results.find(r => !/一覧|証券コード/.test(r.title));
+
+          if (hit) {
+            const companyName = cleanCompanyTitle(hit.title);
+            nameEl.value = companyName;
+            setLookupStatus(`✨ ネットから取得しました`, 'ok');
+          } else {
+            setLookupStatus('見つかりませんでした（手入力してください）', 'warn');
+          }
+        } else if (name && !code) {
+          const q = encodeURIComponent(`${name} 証券コード 東証`);
+          const res = await fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=3&format=json&origin=*`);
+          const data = await res.json();
+          const results = (data.query && data.query.search) || [];
+          let foundCode = '';
+
+          // まず検索スニペットから4桁コードを探す
+          for (const r of results) {
+            const plain = (r.snippet || '').replace(/<[^>]+>/g, '');
+            const m = plain.match(/(?:TYO[:：\s]*|東証[^0-9A-Z]{0,12}|証券コード[^0-9A-Z]{0,8})([1-9][0-9]{2}[0-9A-Z])/i);
+            if (m) {
+              foundCode = m[1].toUpperCase();
+              break;
+            }
+          }
+
+          // スニペットになければ最有力記事の冒頭・本文（wikitext）から抽出
+          if (!foundCode && results.length > 0) {
+            const pageId = results[0].pageid;
+            const detailRes = await fetch(`https://ja.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&pageids=${pageId}&format=json&origin=*`);
+            const detailData = await detailRes.json();
+            const page = detailData.query && detailData.query.pages && detailData.query.pages[pageId];
+            const content = page && page.revisions && page.revisions[0] && page.revisions[0].slots && page.revisions[0].slots.main && page.revisions[0].slots.main['*'];
+            if (content) {
+              const m = content.match(/\{\{(?:TYO|東証|証券コード)\|([1-9][0-9]{2}[0-9A-Z])/i)
+                || content.match(/(?:証券コード|コード)[^0-9A-Z]{1,10}([1-9][0-9]{2}[0-9A-Z])/i);
+              if (m) foundCode = m[1].toUpperCase();
+            }
+          }
+
+          if (foundCode) {
+            codeEl.value = foundCode;
+            setLookupStatus(`✨ コード(${foundCode})を取得しました`, 'ok');
+          } else {
+            setLookupStatus('コードが見つかりませんでした', 'warn');
+          }
+        } else {
+          setLookupStatus('両方入力済みです', 'ok');
+        }
+      } catch (err) {
+        console.error('オンライン検索エラー:', err);
+        setLookupStatus('通信エラー（オフライン時は手入力してください）', 'warn');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
     function renderCategoryPicker(selectedCat, syncReward = false) {
       const picker = document.getElementById('categoryPicker');
       document.getElementById('fCategory').value = selectedCat;
@@ -1202,6 +1466,8 @@
       document.getElementById('editId').value = editId || '';
       document.getElementById('fHasSecond').checked = false;
       document.getElementById('secondMonthFields').classList.add('hidden');
+      renderStockSuggestions([]);
+      setLookupStatus('');
 
       if (editId) {
         const item = items.find(i => i.id === editId);
