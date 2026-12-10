@@ -160,6 +160,54 @@
           </div>
         </div>
 
+        <!-- 権利月ピル（スマホは横スクロール／Fold大画面は折り返し一覧） -->
+        <div class="bg-pop-card p-3 md:p-3.5 rounded-3xl shadow-card border border-zinc-800 space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <span class="text-[11px] font-extrabold text-zinc-400">📅 権利月でえらぶ</span>
+            <span class="text-[10px] font-bold text-pop-pink/80 md:hidden">← よこスクロール →</span>
+          </div>
+          <div id="monthSelector" class="flex md:flex-wrap gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <!-- JSで動的生成 -->
+          </div>
+        </div>
+
+        <!-- 優待品別フィルター表示バナー -->
+        <div id="rewardFilterBanner" class="hidden bg-pink-500/15 border border-pink-500/35 px-3.5 py-2.5 rounded-2xl flex items-center justify-between gap-2 animate-pop">
+          <span id="rewardFilterLabel" class="text-xs font-extrabold text-pink-200"></span>
+          <button type="button" onclick="clearRewardTypeFilter()"
+            class="px-2.5 py-1 rounded-xl bg-pop-well hover:bg-zinc-800 text-zinc-200 border border-zinc-700 text-[11px] font-extrabold transition active:scale-95">
+            ✕ 解除
+          </button>
+        </div>
+
+        <!-- 優待カード一覧 -->
+        <div id="yutaiListContainer" class="space-y-4">
+          <!-- JSで動的生成 -->
+        </div>
+      </section>
+
+      <!-- ==================== タブ2: 月別グラフ ==================== -->
+      <section id="view-stats" class="hidden space-y-4 pb-4">
+        <!-- サマリー4カード -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5">
+          <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-pink-500/25">
+            <div class="text-[10px] font-bold text-pink-300">年間優待目安額</div>
+            <div id="statsTotalMoney" class="text-lg font-extrabold text-white mt-0.5">¥0</div>
+          </div>
+          <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-sky-500/25">
+            <div class="text-[10px] font-bold text-sky-300">年間受取回数</div>
+            <div id="statsTotalEntries" class="text-lg font-extrabold text-white mt-0.5">0回</div>
+          </div>
+          <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-emerald-500/25">
+            <div class="text-[10px] font-bold text-emerald-300">保有銘柄数</div>
+            <div id="statsUniqueStocks" class="text-lg font-extrabold text-white mt-0.5">0社</div>
+          </div>
+          <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-zinc-800">
+            <div class="text-[10px] font-bold text-zinc-400">売却済レコード</div>
+            <div id="statsSoldCount" class="text-lg font-extrabold text-zinc-300 mt-0.5">0件</div>
+          </div>
+        </div>
+
         <!-- 1. 権利月ごとのバランス -->
         <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -338,6 +386,13 @@
           <div class="flex items-center justify-between gap-2">
             <button type="button" id="btnLookupStock" onclick="lookupStockInfo()"
               class="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-400/35 text-[11px] font-extrabold flex items-center gap-1 active:scale-95 transition">
+              <span>🔎</span> コード⇔企業名を自動で埋める
+            </button>
+            <span id="lookupStatus" class="text-[10px] font-bold text-zinc-400 truncate"></span>
+          </div>
+          <div id="stockSuggestBox" class="hidden flex flex-wrap gap-1.5 pt-0.5"></div>
+        </div>
+
         <!-- ステータス & 株数（テーマ統一・梯子型カスタム選択） -->
         <div class="grid grid-cols-2 gap-2.5">
           <div class="relative" data-custom-select="fStatus">
@@ -775,6 +830,116 @@
       return 'other';
     }
 
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.add('hidden');
+      }, 2400);
+    }
+
+    // =========================================================
+    // テーマ統一・梯子型カスタム選択メニュー制御
+    // =========================================================
+    function closeAllCustomSelects(exceptId = null) {
+      Object.keys(CUSTOM_SELECT_CONFIG).forEach(id => {
+        if (id === exceptId) return;
+        const menu = document.getElementById(`menu-${id}`);
+        const arrow = document.getElementById(`arrow-${id}`);
+        if (menu) menu.classList.add('hidden');
+        if (arrow) arrow.classList.remove('rotate-180');
+      });
+    }
+
+    function renderCustomSelectMenu(id) {
+      const menu = document.getElementById(`menu-${id}`);
+      const hidden = document.getElementById(id);
+      const options = CUSTOM_SELECT_CONFIG[id];
+      if (!menu || !hidden || !options) return;
+
+      const currentVal = String(hidden.value);
+      const isSky = id === 'fMonth2';
+
+      menu.innerHTML = options.map(opt => {
+        const active = String(opt.value) === currentVal;
+        const activeCls = isSky
+          ? 'bg-sky-500/20 text-sky-200 font-extrabold'
+          : 'bg-pink-500/20 text-pink-200 font-extrabold';
+        return `
+          <button type="button" onclick="selectCustomOption('${id}', '${escapeHtml(opt.value)}', event)"
+            class="w-full px-3.5 py-2.5 text-left text-xs md:text-sm flex items-center justify-between transition ${
+              active ? activeCls : 'text-zinc-200 font-bold hover:bg-zinc-800/80'
+            }">
+            <span>${escapeHtml(opt.label)}</span>
+            ${active ? `<span class="${isSky ? 'text-sky-300' : 'text-pop-pink'} font-extrabold">✓</span>` : ''}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function setCustomSelectValue(id, value) {
+      const hidden = document.getElementById(id);
+      const labelEl = document.getElementById(`label-${id}`);
+      const options = CUSTOM_SELECT_CONFIG[id];
+      if (!hidden || !options) return;
+
+      hidden.value = String(value);
+      const matched = options.find(o => String(o.value) === String(value));
+      if (labelEl && matched) {
+        labelEl.textContent = matched.label;
+      }
+      renderCustomSelectMenu(id);
+    }
+
+    function toggleCustomSelect(id, event) {
+      if (event) event.stopPropagation();
+      const menu = document.getElementById(`menu-${id}`);
+      const arrow = document.getElementById(`arrow-${id}`);
+      if (!menu) return;
+
+      const willOpen = menu.classList.contains('hidden');
+      closeAllCustomSelects(id);
+
+      if (willOpen) {
+        renderCustomSelectMenu(id);
+        menu.classList.remove('hidden');
+        if (arrow) arrow.classList.add('rotate-180');
+      } else {
+        menu.classList.add('hidden');
+        if (arrow) arrow.classList.remove('rotate-180');
+      }
+    }
+
+    function selectCustomOption(id, value, event) {
+      if (event) event.stopPropagation();
+      setCustomSelectValue(id, value);
+      closeAllCustomSelects();
+
+      if (id === 'categoryFilter') {
+        renderList();
+      } else if (id === 'fSharesSelect') {
+        toggleSharesCustomField();
+      }
+    }
+
+    function initCustomSelects() {
+      Object.keys(CUSTOM_SELECT_CONFIG).forEach(id => {
+        const hidden = document.getElementById(id);
+        if (hidden) {
+          setCustomSelectValue(id, hidden.value || CUSTOM_SELECT_CONFIG[id][0].value);
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('[data-custom-select]')) {
+          closeAllCustomSelects();
+        }
+      });
+    }
+
     // =========================================================
     // データ永続化（LocalStorage）
     // =========================================================
@@ -813,6 +978,7 @@
       ['list', 'stats', 'settings'].forEach(t => {
         const viewEl = document.getElementById(`view-${t}`);
         const navEl = document.getElementById(`nav-${t}`);
+        if (!viewEl || !navEl) return;
         if (t === tab) {
           viewEl.classList.remove('hidden');
           navEl.classList.add('text-pop-pink', 'bg-pink-500/15');
@@ -825,13 +991,15 @@
       });
 
       const fab = document.getElementById('fabAdd');
-      if (tab === 'list') {
-        fab.classList.remove('hidden');
-        renderAll();
-        requestAnimationFrame(() => scrollToActiveMonth(true));
-      } else {
-        fab.classList.add('hidden');
-        if (tab === 'stats') renderStats();
+      if (fab) {
+        if (tab === 'list') {
+          fab.classList.remove('hidden');
+          renderAll();
+          requestAnimationFrame(() => scrollToActiveMonth(true));
+        } else {
+          fab.classList.add('hidden');
+          if (tab === 'stats') renderStats();
+        }
       }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -845,6 +1013,24 @@
       selectedMonth = m;
       renderAll();
       requestAnimationFrame(() => scrollToActiveMonth(false));
+    }
+
+    // 選択中の権利月ピルが必ず見える位置へ横スクロール
+    function scrollToActiveMonth(instant = false) {
+      const container = document.getElementById('monthSelector');
+      if (!container) return;
+      const activeBtn = container.querySelector('[data-active-month="true"]');
+      if (!activeBtn) return;
+
+      const targetLeft = activeBtn.offsetLeft - (container.clientWidth / 2) + (activeBtn.clientWidth / 2);
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      const clamped = Math.max(0, Math.min(targetLeft, maxScroll));
+
+      if (instant) {
+        container.scrollLeft = clamped;
+      } else {
+        container.scrollTo({ left: clamped, behavior: 'smooth' });
+      }
     }
 
     // =========================================================
@@ -890,8 +1076,8 @@
         <button onclick="selectMonth('all')" ${selectedMonth === 'all' ? 'data-active-month="true"' : ''}
           class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border-2 transition-all active:scale-95 ${
             selectedMonth === 'all'
-              ? 'bg-pop-ink text-white border-pop-ink shadow-sm'
-              : 'bg-white text-gray-600 border-gray-100 hover:border-pink-200'
+              ? 'bg-gradient-to-r from-pop-pink to-pop-coral text-white border-transparent shadow-md'
+              : 'bg-pop-well text-zinc-300 border-zinc-800 hover:border-pink-500/40'
           }">
           全月 <span class="ml-0.5 text-[10px] opacity-80">${baseList.length}</span>
         </button>
@@ -900,18 +1086,15 @@
       for (let m = 1; m <= 12; m++) {
         const cnt = baseList.filter(i => Number(i.month) === m).length;
         const mc = MONTH_COLORS[m];
-        const isSelected = selectedMonth === m;
+        const isActive = Number(selectedMonth) === m;
         html += `
-          <button onclick="selectMonth(${m})" ${isSelected ? 'data-active-month="true"' : ''}
-            class="shrink-0 px-3 py-2 rounded-2xl text-xs font-extrabold border-2 transition-all active:scale-95 flex items-center gap-1 ${
-              isSelected
+          <button onclick="selectMonth(${m})" ${isActive ? 'data-active-month="true"' : ''}
+            class="shrink-0 px-3 py-2 rounded-2xl text-xs font-extrabold border-2 transition-all active:scale-95 ${
+              isActive
                 ? `${mc.bg} text-white border-transparent shadow-md`
-                : cnt > 0
-                  ? `${mc.soft} hover:opacity-85`
-                  : 'bg-pop-well text-zinc-600 border-zinc-800/80'
+                : `${mc.soft} hover:brightness-110`
             }">
-            <span>${m}月</span>
-            <span class="text-[10px] ${isSelected ? 'bg-black/25 px-1.5 rounded-full' : 'opacity-80'}">${cnt}</span>
+            ${m}月 <span class="ml-0.5 text-[10px] ${isActive ? 'opacity-90' : 'opacity-70'}">${cnt}</span>
           </button>
         `;
       }
@@ -919,73 +1102,53 @@
       container.innerHTML = html;
     }
 
-    function scrollToActiveMonth(instant = false) {
-      const container = document.getElementById('monthSelector');
-      const activeBtn = container ? container.querySelector('[data-active-month="true"]') : null;
-      if (!container || !activeBtn) return;
-
-      // 選択中の月ボタンがバー内でしっかり見える位置（中央寄せ）へスクロール
-      const targetLeft = activeBtn.offsetLeft - (container.clientWidth / 2) + (activeBtn.offsetWidth / 2);
-      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-      const clampedLeft = Math.max(0, Math.min(targetLeft, maxScroll));
-
-      if (instant) {
-        container.scrollLeft = clampedLeft;
-      } else if (typeof container.scrollTo === 'function') {
-        container.scrollTo({ left: clampedLeft, behavior: 'smooth' });
-      } else {
-        container.scrollLeft = clampedLeft;
-      }
-    }
-
     // =========================================================
-    // 優待リスト描画
+    // 優待カード一覧描画
     // =========================================================
     function renderList() {
       const container = document.getElementById('yutaiListContainer');
-      const keyword = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const catFilter = document.getElementById('categoryFilter').value;
 
-      // 優待品別フィルターバナーの表示制御
-      const rewardBanner = document.getElementById('rewardFilterBanner');
+      // 優待品別フィルターバナーの表示切替
+      const banner = document.getElementById('rewardFilterBanner');
       if (rewardTypeFilter !== 'all' && REWARD_TYPES[rewardTypeFilter]) {
         const rt = REWARD_TYPES[rewardTypeFilter];
-        document.getElementById('rewardFilterLabel').textContent = `${rt.emoji} 「${rt.label}」で絞り込み中`;
-        rewardBanner.classList.remove('hidden');
+        document.getElementById('rewardFilterLabel').textContent = `🎁 優待品で絞り込み中：${rt.emoji} ${rt.label}`;
+        banner.classList.remove('hidden');
       } else {
-        rewardBanner.classList.add('hidden');
+        banner.classList.add('hidden');
       }
 
-      // フィルタリング
+      // 同一銘柄コードの出現回数（年2回・年4回バッジ用）
+      const codeCounts = {};
+      items.forEach(item => {
+        const key = String(item.code || '').trim();
+        if (key) codeCounts[key] = (codeCounts[key] || 0) + 1;
+      });
+
       const filtered = items.filter(item => {
         if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-        if (selectedMonth !== 'all' && Number(item.month) !== selectedMonth) return false;
+        if (selectedMonth !== 'all' && Number(item.month) !== Number(selectedMonth)) return false;
         if (catFilter !== 'all' && item.category !== catFilter) return false;
         if (rewardTypeFilter !== 'all' && classifyRewardType(item) !== rewardTypeFilter) return false;
-        if (keyword) {
-          const target = `${item.code} ${item.name} ${item.content} ${item.memo || ''}`.toLowerCase();
-          if (!target.includes(keyword)) return false;
+        if (q) {
+          const hay = `${item.code} ${item.name} ${item.content} ${item.memo}`.toLowerCase();
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
 
       if (filtered.length === 0) {
         container.innerHTML = `
-          <div class="bg-pop-card rounded-3xl p-8 text-center shadow-card border border-zinc-800 space-y-2 animate-pop">
+          <div class="bg-pop-card border border-zinc-800 rounded-3xl p-8 text-center space-y-2 shadow-card">
             <div class="text-4xl">🎈</div>
-            <div class="text-sm font-extrabold text-white">表示する優待がありません</div>
-            <p class="text-xs text-zinc-400">条件を変えるか、右下の「＋ 優待を追加」から登録してみてください。</p>
+            <p class="text-sm font-extrabold text-zinc-200">該当する優待がありません</p>
+            <p class="text-xs text-zinc-400">別の権利月を選ぶか、右下の「＋ 優待を追加」から登録できます。</p>
           </div>
         `;
         return;
       }
-
-      // 同じ銘柄コードが年何回あるかカウント（年2回・年4回バッジ用）
-      const codeFreq = {};
-      items.forEach(i => {
-        const c = String(i.code).trim();
-        codeFreq[c] = (codeFreq[c] || 0) + 1;
-      });
 
       // 月ごとにグルーピング
       const grouped = {};
@@ -995,707 +1158,100 @@
         grouped[m].push(item);
       });
 
-      const sortedMonths = Object.keys(grouped).map(Number).sort((a, b) => a - b);
+      const monthsSorted = Object.keys(grouped).map(Number).sort((a, b) => a - b);
 
-      container.innerHTML = sortedMonths.map(m => {
+      container.innerHTML = monthsSorted.map(m => {
         const list = grouped[m].sort((a, b) => String(a.code).localeCompare(String(b.code)));
-        const monthVal = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
         const mc = MONTH_COLORS[m];
+        const monthVal = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+
+        const cardsHtml = list.map(item => {
+          const cat = CATEGORIES[item.category] || CATEGORIES.other;
+          const isSold = item.status === 'sold';
+          const freq = codeCounts[String(item.code || '').trim()] || 1;
+          const freqBadge = freq > 1
+            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/30">年${freq}回</span>`
+            : '';
+
+          return `
+            <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${isSold ? 'border-zinc-800/80 opacity-65' : 'border-zinc-800 hover:border-pink-500/35'} flex flex-col justify-between gap-3 transition animate-pop">
+              <div class="space-y-2.5">
+                <!-- 上段: コード・バッジ・金額 -->
+                <div class="flex items-start justify-between gap-2">
+                  <div class="space-y-1 min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-pop-well text-zinc-300 border border-zinc-700/80">${escapeHtml(item.code)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cat.bg} ${cat.text}">${cat.emoji} ${cat.label}</span>
+                      ${freqBadge}
+                      ${isSold ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-zinc-800 text-zinc-400">👋 売却済</span>' : ''}
+                    </div>
+                    <h3 class="text-base font-extrabold text-white leading-snug break-words">${escapeHtml(item.name)}</h3>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-base font-extrabold ${Number(item.value) > 0 ? 'text-amber-300' : 'text-zinc-500'}">
+                      ${Number(item.value) > 0 ? '¥' + Number(item.value).toLocaleString() : '金額未設定'}
+                    </div>
+                    <div class="text-[11px] font-bold text-zinc-400">${Number(item.shares || 0).toLocaleString()}株</div>
+                  </div>
+                </div>
+
+                <!-- 優待内容ボックス -->
+                <div class="p-3 rounded-2xl bg-pop-well border border-zinc-800/90 text-xs font-bold text-zinc-100 leading-relaxed">
+                  🎁 ${escapeHtml(item.content)}
+                </div>
+
+                <!-- メモ -->
+                ${item.memo ? `
+                  <p class="text-[11px] text-zinc-400 leading-relaxed flex items-start gap-1">
+                    <span class="shrink-0">📝</span>
+                    <span>${escapeHtml(item.memo)}</span>
+                  </p>
+                ` : ''}
+              </div>
+
+              <!-- 操作ボタン -->
+              <div class="pt-2 border-t border-zinc-800/80 flex items-center gap-1.5">
+                <button type="button" onclick="toggleItemStatus('${item.id}')"
+                  class="flex-1 py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 ${
+                    isSold
+                      ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
+                  }">
+                  ${isSold ? '🔄 再保有する' : '👋 売却にする'}
+                </button>
+                <button type="button" onclick="openFormModal('${item.id}')"
+                  class="py-2 px-3 rounded-xl text-[11px] font-extrabold bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 transition active:scale-95">
+                  ✏️ 編集
+                </button>
+                <button type="button" onclick="askDeleteItem('${item.id}')"
+                  class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition active:scale-95"
+                  aria-label="削除">
+                  🗑️
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
 
         return `
-          <div class="space-y-2.5 animate-pop">
-            <!-- 月セクションヘッダー -->
+          <div class="space-y-3">
             <div class="flex items-center justify-between px-1">
               <div class="flex items-center gap-2">
-                <span class="${mc.bg} text-white text-xs font-extrabold px-3 py-1 rounded-full shadow-xs">
-                  ${m}月権利
-                </span>
-                <span class="text-xs font-extrabold text-zinc-400">${list.length}件</span>
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white ${mc.bg} shadow-sm">${m}月権利</span>
+                <span class="text-xs font-bold text-zinc-400">${list.length}件</span>
               </div>
-              <span class="text-xs font-extrabold text-pop-pink">目安合計 ¥${monthVal.toLocaleString()}</span>
+              <span class="text-xs font-extrabold text-amber-300">目安合計 ¥${monthVal.toLocaleString()}</span>
             </div>
-
-            <!-- 優待カードグリッド（スマホ1列／Fold開いた画面2列／横画面3列） -->
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${list.map(item => buildCardHtml(item, codeFreq[String(item.code).trim()] || 1)).join('')}
+              ${cardsHtml}
             </div>
           </div>
         `;
       }).join('');
     }
 
-    function buildCardHtml(item, freq) {
-      const cat = CATEGORIES[item.category] || CATEGORIES.other;
-      const isSold = item.status === 'sold';
-      const valNum = Number(item.value) || 0;
-      const freqBadge = freq >= 2
-        ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/25">年${freq}回</span>`
-        : '';
-
-      return `
-        <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${isSold ? 'border-zinc-800/70 opacity-65' : 'border-zinc-800 hover:border-pink-500/40'} flex flex-col justify-between gap-3 transition hover:shadow-pop">
-          <div class="space-y-2.5">
-            <!-- 上段：コード・銘柄名・金額 -->
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-1.5 mb-1">
-                  <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-pop-well text-zinc-300 border border-zinc-800">${escapeHtml(item.code)}</span>
-                  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${cat.bg} ${cat.text}">${cat.emoji} ${cat.label}</span>
-                  ${freqBadge}
-                  ${isSold ? '<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">👋 売却済</span>' : ''}
-                </div>
-                <h3 class="text-sm font-extrabold text-white leading-snug break-words">${escapeHtml(item.name)}</h3>
-              </div>
-              <div class="text-right shrink-0">
-                <div class="text-sm font-extrabold ${valNum > 0 ? 'text-pop-pink' : 'text-zinc-500'}">
-                  ${valNum > 0 ? `¥${valNum.toLocaleString()}` : '目安未設定'}
-                </div>
-                <div class="text-[10px] font-bold text-zinc-400">${Number(item.shares || 0).toLocaleString()}株</div>
-              </div>
-            </div>
-
-            <!-- 優待内容ボックス -->
-            <div class="bg-pop-well rounded-2xl px-3 py-2.5 border border-zinc-800/90">
-              <p class="text-xs font-bold text-zinc-100 leading-relaxed break-words">${escapeHtml(item.content)}</p>
-              ${item.memo ? `<p class="text-[11px] text-zinc-400 mt-1.5 pt-1.5 border-t border-zinc-800 leading-relaxed break-words">📝 ${escapeHtml(item.memo)}</p>` : ''}
-            </div>
-          </div>
-
-          <!-- 下段アクションボタン -->
-          <div class="flex items-center gap-1.5 pt-1">
-            <button onclick="openFormModal('${escapeHtml(item.id)}')"
-              class="flex-1 py-2 px-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/25 text-[11px] font-extrabold transition active:scale-95">
-              ✏️ 内容編集
-            </button>
-            <button onclick="toggleStatus('${escapeHtml(item.id)}')"
-              class="flex-1 py-2 px-2.5 rounded-xl ${isSold ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/25' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/25'} text-[11px] font-extrabold transition active:scale-95">
-              ${isSold ? '🔄 再保有する' : '👋 売却にする'}
-            </button>
-            <button onclick="askDelete('${escapeHtml(item.id)}')" aria-label="削除"
-              class="py-2 px-2.5 rounded-xl bg-pop-well hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 border border-zinc-800 text-[11px] font-extrabold transition active:scale-95">
-              🗑️
-            </button>
-          </div>
-        </article>
-      `;
-    }
-
     // =========================================================
-    // 保有・売却切替 & 削除
-    // =========================================================
-    function toggleStatus(id) {
-      const target = items.find(i => i.id === id);
-      if (!target) return;
-
-      const nextStatus = target.status === 'holding' ? 'sold' : 'holding';
-      const actionLabel = nextStatus === 'sold' ? '売却済' : '保有中';
-      const sameCodeItems = items.filter(i => String(i.code).trim() === String(target.code).trim());
-
-      if (sameCodeItems.length > 1) {
-        showConfirm({
-          icon: nextStatus === 'sold' ? '👋' : '🔄',
-          title: `${target.name} を${actionLabel}にしますか？`,
-          message: `この銘柄は年${sameCodeItems.length}回（複数月）登録されています。どちらを変更しますか？`,
-          actions: [
-            {
-              label: `全${sameCodeItems.length}件まとめて${actionLabel}にする`,
-              className: 'w-full py-2.5 rounded-2xl bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-xs shadow-sm',
-              onClick: () => {
-                sameCodeItems.forEach(i => {
-                  i.status = nextStatus;
-                  i.updatedAt = getTodayStr();
-                });
-                saveData();
-                renderAll();
-                showToast(`${target.name}（全${sameCodeItems.length}件）を${actionLabel}にしました`);
-              }
-            },
-            {
-              label: `${target.month}月分だけ${actionLabel}にする`,
-              className: 'w-full py-2.5 rounded-2xl bg-amber-500/15 text-amber-300 border border-amber-400/35 font-extrabold text-xs',
-              onClick: () => {
-                target.status = nextStatus;
-                target.updatedAt = getTodayStr();
-                saveData();
-                renderAll();
-                showToast(`${target.name}（${target.month}月分）を${actionLabel}にしました`);
-              }
-            },
-            {
-              label: 'キャンセル',
-              className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
-              onClick: () => {}
-            }
-          ]
-        });
-      } else {
-        target.status = nextStatus;
-        target.updatedAt = getTodayStr();
-        saveData();
-        renderAll();
-        showToast(`${target.name}を${actionLabel}にしました`);
-      }
-    }
-
-    function askDelete(id) {
-      const target = items.find(i => i.id === id);
-      if (!target) return;
-
-      const sameCodeItems = items.filter(i => String(i.code).trim() === String(target.code).trim());
-      const actions = [
-        {
-          label: `${target.month}月分だけ削除する`,
-          className: 'w-full py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs shadow-sm',
-          onClick: () => {
-            items = items.filter(i => i.id !== id);
-            saveData();
-            renderAll();
-            showToast(`${target.name}（${target.month}月分）を削除しました`);
-          }
-        }
-      ];
-
-      if (sameCodeItems.length > 1) {
-        actions.push({
-          label: `この銘柄を全${sameCodeItems.length}件まとめて削除`,
-          className: 'w-full py-2.5 rounded-2xl bg-rose-500/15 text-rose-300 border border-rose-400/35 font-extrabold text-xs',
-          onClick: () => {
-            const c = String(target.code).trim();
-            items = items.filter(i => String(i.code).trim() !== c);
-            saveData();
-            renderAll();
-            showToast(`${target.name}をすべて削除しました`);
-          }
-        });
-      }
-
-      actions.push({
-        label: 'キャンセル',
-        className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
-        onClick: () => {}
-      });
-
-      showConfirm({
-        icon: '🗑️',
-        title: '銘柄を削除しますか？',
-        message: `${target.code} ${target.name}（${target.month}月権利）を削除します。`,
-        actions
-      });
-    }
-
-    // =========================================================
-    // 追加・編集モーダル
-    // =========================================================
-    function getCombinedStockDict() {
-      const map = new Map();
-      // 1. 内蔵マスタ
-      STOCK_MASTER.forEach(([code, name]) => {
-        map.set(String(code).toUpperCase(), { code: String(code).toUpperCase(), name });
-      });
-      // 2. 自分の登録済み・初期データ（優先）
-      DEFAULT_ITEMS.concat(items).forEach(it => {
-        const c = String(it.code || '').trim().toUpperCase();
-        const n = String(it.name || '').trim();
-        if (c && n) map.set(c, { code: c, name: n });
-      });
-      return Array.from(map.values());
-    }
-
-    function setLookupStatus(msg, tone = 'muted') {
-      const el = document.getElementById('lookupStatus');
-      if (!el) return;
-      const colorClass = tone === 'ok'
-        ? 'text-emerald-300'
-        : tone === 'warn'
-          ? 'text-amber-300'
-          : 'text-zinc-400';
-      el.className = `text-[10px] font-bold truncate ${colorClass}`;
-      el.textContent = msg;
-    }
-
-    function renderStockSuggestions(list) {
-      const box = document.getElementById('stockSuggestBox');
-      if (!box) return;
-      if (!list || list.length === 0) {
-        box.innerHTML = '';
-        box.classList.add('hidden');
-        return;
-      }
-      box.innerHTML = list.slice(0, 6).map(s => `
-        <button type="button" onclick="applyStockSuggestion('${escapeHtml(s.code)}', '${escapeHtml(s.name)}')"
-          class="px-2.5 py-1 rounded-xl bg-pop-well hover:bg-pink-500/20 border border-zinc-700 hover:border-pop-pink text-[11px] font-bold text-zinc-200 transition active:scale-95">
-          <span class="text-pop-pink mr-1">${escapeHtml(s.code)}</span>${escapeHtml(s.name)}
-        </button>
-      `).join('');
-      box.classList.remove('hidden');
-    }
-
-    function applyStockSuggestion(code, name) {
-      document.getElementById('fCode').value = code;
-      document.getElementById('fName').value = name;
-      renderStockSuggestions([]);
-      setLookupStatus(`✨ ${code} ${name} を入力しました`, 'ok');
-    }
-
-    function handleCodeInput() {
-      const codeEl = document.getElementById('fCode');
-      const nameEl = document.getElementById('fName');
-      const rawCode = (codeEl.value || '').trim().toUpperCase();
-      setLookupStatus('');
-
-      if (rawCode.length < 3) {
-        renderStockSuggestions([]);
-        return;
-      }
-
-      const dict = getCombinedStockDict();
-      const exact = dict.find(s => s.code === rawCode);
-      if (exact) {
-        if (!nameEl.value.trim()) {
-          nameEl.value = exact.name;
-          setLookupStatus(`✨ 企業名を自動入力しました`, 'ok');
-        }
-        renderStockSuggestions([]);
-        return;
-      }
-
-      const partial = dict.filter(s => s.code.startsWith(rawCode));
-      renderStockSuggestions(partial);
-    }
-
-    function handleNameInput() {
-      const codeEl = document.getElementById('fCode');
-      const nameEl = document.getElementById('fName');
-      const rawName = (nameEl.value || '').trim().toLowerCase();
-      setLookupStatus('');
-
-      if (rawName.length < 2) {
-        renderStockSuggestions([]);
-        return;
-      }
-
-      const dict = getCombinedStockDict();
-      const exact = dict.find(s => s.name.toLowerCase() === rawName);
-      if (exact && !codeEl.value.trim()) {
-        codeEl.value = exact.code;
-        setLookupStatus(`✨ 証券コードを自動入力しました`, 'ok');
-        renderStockSuggestions([]);
-        return;
-      }
-
-      const matches = dict.filter(s => s.name.toLowerCase().includes(rawName));
-      renderStockSuggestions(matches);
-    }
-
-    function cleanCompanyTitle(title) {
-      return String(title || '')
-        .replace(/（.*?）|\(.*?\)/g, '')
-        .replace(/^株式会社|株式会社$/g, '')
-        .trim();
-    }
-
-    async function lookupStockInfo() {
-      const codeEl = document.getElementById('fCode');
-      const nameEl = document.getElementById('fName');
-      const btn = document.getElementById('btnLookupStock');
-      const code = (codeEl.value || '').trim().toUpperCase();
-      const name = (nameEl.value || '').trim();
-
-      if (!code && !name) {
-        setLookupStatus('コードか企業名を入力してください', 'warn');
-        return;
-      }
-
-      const dict = getCombinedStockDict();
-
-      // 1. まずローカル辞書から検索
-      if (code && !name) {
-        const hit = dict.find(s => s.code === code);
-        if (hit) {
-          nameEl.value = hit.name;
-          renderStockSuggestions([]);
-          setLookupStatus('✨ 辞書から企業名を入力しました', 'ok');
-          return;
-        }
-      } else if (name && !code) {
-        const lower = name.toLowerCase();
-        const hit = dict.find(s => s.name.toLowerCase() === lower) || dict.find(s => s.name.toLowerCase().includes(lower));
-        if (hit) {
-          codeEl.value = hit.code;
-          renderStockSuggestions([]);
-          setLookupStatus(`✨ ${hit.name} のコードを入力しました`, 'ok');
-          return;
-        }
-      }
-
-      // 2. 辞書にない場合は Wikipedia日本語版API（CORS対応）でオンライン検索
-      btn.disabled = true;
-      setLookupStatus('🔎 オンラインで検索中...', 'muted');
-
-      try {
-        if (code && !name) {
-          const q = encodeURIComponent(`"証券コード" "${code}" OR "東証" "${code}"`);
-          const res = await fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=5&format=json&origin=*`);
-          const data = await res.json();
-          const results = (data.query && data.query.search) || [];
-          const hit = results.find(r => {
-            const plain = (r.snippet || '').replace(/<[^>]+>/g, '');
-            return plain.includes(code) && !/一覧|証券コード/.test(r.title);
-          }) || results.find(r => !/一覧|証券コード/.test(r.title));
-
-          if (hit) {
-            const companyName = cleanCompanyTitle(hit.title);
-            nameEl.value = companyName;
-            setLookupStatus(`✨ ネットから取得しました`, 'ok');
-          } else {
-            setLookupStatus('見つかりませんでした（手入力してください）', 'warn');
-          }
-        } else if (name && !code) {
-          const q = encodeURIComponent(`${name} 証券コード 東証`);
-          const res = await fetch(`https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${q}&srlimit=3&format=json&origin=*`);
-          const data = await res.json();
-          const results = (data.query && data.query.search) || [];
-          let foundCode = '';
-
-          // まず検索スニペットから4桁コードを探す
-          for (const r of results) {
-            const plain = (r.snippet || '').replace(/<[^>]+>/g, '');
-            const m = plain.match(/(?:TYO[:：\s]*|東証[^0-9A-Z]{0,12}|証券コード[^0-9A-Z]{0,8})([1-9][0-9]{2}[0-9A-Z])/i);
-            if (m) {
-              foundCode = m[1].toUpperCase();
-              break;
-            }
-          }
-
-          // スニペットになければ最有力記事の冒頭・本文（wikitext）から抽出
-          if (!foundCode && results.length > 0) {
-            const pageId = results[0].pageid;
-            const detailRes = await fetch(`https://ja.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&pageids=${pageId}&format=json&origin=*`);
-            const detailData = await detailRes.json();
-            const page = detailData.query && detailData.query.pages && detailData.query.pages[pageId];
-            const content = page && page.revisions && page.revisions[0] && page.revisions[0].slots && page.revisions[0].slots.main && page.revisions[0].slots.main['*'];
-            if (content) {
-              const m = content.match(/\{\{(?:TYO|東証|証券コード)\|([1-9][0-9]{2}[0-9A-Z])/i)
-                || content.match(/(?:証券コード|コード)[^0-9A-Z]{1,10}([1-9][0-9]{2}[0-9A-Z])/i);
-              if (m) foundCode = m[1].toUpperCase();
-            }
-          }
-
-          if (foundCode) {
-            codeEl.value = foundCode;
-            setLookupStatus(`✨ コード(${foundCode})を取得しました`, 'ok');
-          } else {
-            setLookupStatus('コードが見つかりませんでした', 'warn');
-          }
-        } else {
-          setLookupStatus('両方入力済みです', 'ok');
-        }
-      } catch (err) {
-        console.error('オンライン検索エラー:', err);
-        setLookupStatus('通信エラー（オフライン時は手入力してください）', 'warn');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    function renderCategoryPicker(selectedCat, syncReward = false) {
-      const picker = document.getElementById('categoryPicker');
-      document.getElementById('fCategory').value = selectedCat;
-      picker.innerHTML = Object.entries(CATEGORIES).map(([key, cat]) => {
-        const active = key === selectedCat;
-        return `
-          <button type="button" onclick="renderCategoryPicker('${key}', true)"
-            class="py-2 px-2 rounded-xl text-xs font-extrabold border-2 transition ${
-              active
-                ? 'bg-pop-pink text-white border-pop-pink shadow-xs'
-                : 'bg-pop-well text-zinc-300 border-zinc-800 hover:border-pink-500/40'
-            }">
-            ${cat.emoji} ${cat.label}
-          </button>
-        `;
-      }).join('');
-
-      if (syncReward) {
-        const nextReward = CATEGORY_DEFAULT_REWARD[selectedCat] || 'other';
-        renderRewardTypePicker(nextReward);
-      }
-    }
-
-    function renderRewardTypePicker(selectedType) {
-      const picker = document.getElementById('rewardTypePicker');
-      const customWrap = document.getElementById('fContentCustomWrap');
-      const contentEl = document.getElementById('fContent');
-      document.getElementById('fRewardType').value = selectedType;
-
-      picker.innerHTML = Object.entries(REWARD_TYPES).map(([key, rt]) => {
-        const active = key === selectedType;
-        const labelText = key === 'other' ? `${rt.emoji} その他（手入力）` : `${rt.emoji} ${rt.label}`;
-        return `
-          <button type="button" onclick="renderRewardTypePicker('${key}')"
-            class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold border-2 transition text-left ${
-              key === 'other' ? 'col-span-2 text-center' : ''
-            } ${
-              active
-                ? 'bg-pop-pink text-white border-pop-pink shadow-xs'
-                : 'bg-pop-well text-zinc-300 border-zinc-800 hover:border-pink-500/40'
-            }">
-            ${labelText}
-          </button>
-        `;
-      }).join('');
-
-      if (selectedType === 'other') {
-        customWrap.classList.remove('hidden');
-        contentEl.required = true;
-      } else {
-        customWrap.classList.add('hidden');
-        contentEl.required = false;
-      }
-    }
-
-    function handleSharesSelectChange() {
-      const sel = document.getElementById('fSharesSelect');
-      const customWrap = document.getElementById('fSharesCustomWrap');
-      const customInput = document.getElementById('fSharesCustom');
-      if (sel.value === 'custom') {
-        customWrap.classList.remove('hidden');
-        customInput.required = true;
-      } else {
-        customWrap.classList.add('hidden');
-        customInput.required = false;
-      }
-    }
-
-    function setSharesInput(sharesVal) {
-      const num = Math.max(1, Number(sharesVal) || 100);
-      const customInput = document.getElementById('fSharesCustom');
-      if (SHARES_PRESETS.includes(num)) {
-        setCustomSelectValue('fSharesSelect', String(num));
-        customInput.value = '';
-      } else {
-        setCustomSelectValue('fSharesSelect', 'custom');
-        customInput.value = String(num);
-      }
-      handleSharesSelectChange();
-    }
-
-    // =========================================================
-    // テーマ統一・梯子型カスタム選択メニュー制御
-    // =========================================================
-    function renderCustomSelectMenu(id) {
-      const menu = document.getElementById(`menu-${id}`);
-      const input = document.getElementById(id);
-      const options = CUSTOM_SELECT_CONFIG[id] || [];
-      if (!menu || !input) return;
-
-      const currentVal = String(input.value);
-      const accentText = id === 'fMonth2' ? 'text-sky-300' : 'text-pop-pink';
-      const activeBg = id === 'fMonth2' ? 'bg-sky-500/20 text-sky-200' : 'bg-pink-500/20 text-pink-200';
-
-      menu.innerHTML = options.map(opt => {
-        const isActive = opt.value === currentVal;
-        return `
-          <button type="button" onclick="selectCustomOption('${id}', '${escapeHtml(opt.value)}', event)"
-            class="w-full px-3.5 py-2.5 text-left text-xs md:text-sm font-extrabold flex items-center justify-between transition ${
-              isActive
-                ? activeBg
-                : 'text-zinc-200 hover:bg-zinc-800/80'
-            }">
-            <span class="truncate">${escapeHtml(opt.label)}</span>
-            ${isActive ? `<span class="${accentText} text-xs ml-2">✓</span>` : ''}
-          </button>
-        `;
-      }).join('');
-    }
-
-    function setCustomSelectValue(id, value) {
-      const input = document.getElementById(id);
-      const labelEl = document.getElementById(`label-${id}`);
-      const options = CUSTOM_SELECT_CONFIG[id] || [];
-      if (!input) return;
-
-      const strVal = String(value);
-      input.value = strVal;
-      const found = options.find(o => o.value === strVal) || options[0];
-      if (labelEl && found) {
-        labelEl.textContent = found.label;
-      }
-      renderCustomSelectMenu(id);
-    }
-
-    function closeAllCustomSelects(exceptId = null) {
-      Object.keys(CUSTOM_SELECT_CONFIG).forEach(id => {
-        if (id === exceptId) return;
-        const menu = document.getElementById(`menu-${id}`);
-        const arrow = document.getElementById(`arrow-${id}`);
-        if (menu) menu.classList.add('hidden');
-        if (arrow) arrow.classList.remove('rotate-180');
-      });
-    }
-
-    function toggleCustomSelect(id, event) {
-      if (event) event.stopPropagation();
-      const menu = document.getElementById(`menu-${id}`);
-      const arrow = document.getElementById(`arrow-${id}`);
-      if (!menu) return;
-
-      const willOpen = menu.classList.contains('hidden');
-      closeAllCustomSelects(id);
-      if (willOpen) {
-        renderCustomSelectMenu(id);
-        menu.classList.remove('hidden');
-        if (arrow) arrow.classList.add('rotate-180');
-      } else {
-        menu.classList.add('hidden');
-        if (arrow) arrow.classList.remove('rotate-180');
-      }
-    }
-
-    function selectCustomOption(id, value, event) {
-      if (event) event.stopPropagation();
-      setCustomSelectValue(id, value);
-      closeAllCustomSelects();
-
-      if (id === 'fSharesSelect') {
-        handleSharesSelectChange();
-      } else if (id === 'categoryFilter') {
-        renderList();
-      }
-    }
-
-    function initCustomSelects() {
-      Object.keys(CUSTOM_SELECT_CONFIG).forEach(id => {
-        const input = document.getElementById(id);
-        if (input) setCustomSelectValue(id, input.value);
-      });
-    }
-
-    function toggleSecondMonthFields() {
-      const checked = document.getElementById('fHasSecond').checked;
-      const fields = document.getElementById('secondMonthFields');
-      if (checked) {
-        fields.classList.remove('hidden');
-      } else {
-        fields.classList.add('hidden');
-      }
-    }
-
-    function openFormModal(editId = null) {
-      const modal = document.getElementById('formModal');
-      const form = document.getElementById('yutaiForm');
-      form.reset();
-
-      document.getElementById('editId').value = editId || '';
-      document.getElementById('fHasSecond').checked = false;
-      document.getElementById('secondMonthFields').classList.add('hidden');
-      closeAllCustomSelects();
-      renderStockSuggestions([]);
-      setLookupStatus('');
-
-      if (editId) {
-        const item = items.find(i => i.id === editId);
-        if (!item) return;
-        document.getElementById('modalTitle').textContent = '✏️ 優待内容を編集';
-        document.getElementById('fCode').value = item.code || '';
-        document.getElementById('fName').value = item.name || '';
-        setCustomSelectValue('fStatus', item.status || 'holding');
-        setSharesInput(item.shares || 100);
-        setCustomSelectValue('fMonth', String(item.month || 3));
-        setCustomSelectValue('fMonth2', '9');
-        document.getElementById('fValue').value = item.value != null ? item.value : 0;
-        document.getElementById('fContent').value = item.content || '';
-        document.getElementById('fMemo').value = item.memo || '';
-        renderCategoryPicker(item.category || 'other', false);
-        const matchedEntry = Object.entries(REWARD_TYPES).find(
-          ([k, rt]) => k !== 'other' && rt.label === (item.content || '').trim()
-        );
-        renderRewardTypePicker(matchedEntry ? matchedEntry[0] : 'other');
-        document.getElementById('secondMonthSection').classList.add('hidden');
-      } else {
-        document.getElementById('modalTitle').textContent = '✨ 新しい優待を追加';
-        setCustomSelectValue('fStatus', 'holding');
-        setSharesInput(100);
-        setCustomSelectValue('fMonth', selectedMonth !== 'all' ? String(selectedMonth) : '3');
-        setCustomSelectValue('fMonth2', '9');
-        renderCategoryPicker('food', true);
-        document.getElementById('secondMonthSection').classList.remove('hidden');
-      }
-
-      modal.classList.remove('hidden');
-    }
-
-    function closeFormModal() {
-      closeAllCustomSelects();
-      document.getElementById('formModal').classList.add('hidden');
-    }
-
-    function handleFormSubmit(e) {
-      e.preventDefault();
-      const editId = document.getElementById('editId').value;
-      const code = document.getElementById('fCode').value.trim();
-      const name = document.getElementById('fName').value.trim();
-      const status = document.getElementById('fStatus').value;
-      const sharesSelVal = document.getElementById('fSharesSelect').value;
-      const shares = sharesSelVal === 'custom'
-        ? Math.max(1, Number(document.getElementById('fSharesCustom').value) || 100)
-        : Math.max(1, Number(sharesSelVal) || 100);
-      const category = document.getElementById('fCategory').value || 'other';
-      const month = Number(document.getElementById('fMonth').value) || 3;
-      const value = Math.max(0, Number(document.getElementById('fValue').value) || 0);
-      const rewardType = document.getElementById('fRewardType').value || 'other';
-      const content = rewardType === 'other'
-        ? document.getElementById('fContent').value.trim()
-        : (REWARD_TYPES[rewardType] ? REWARD_TYPES[rewardType].label : '');
-      const memo = document.getElementById('fMemo').value.trim();
-      const today = getTodayStr();
-
-      if (!content) {
-        showToast('優待内容を入力してください');
-        return;
-      }
-
-      if (editId) {
-        const target = items.find(i => i.id === editId);
-        if (target) {
-          Object.assign(target, { code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today });
-          showToast(`${name}（${month}月）を更新しました ✨`);
-        }
-      } else {
-        items.push({
-          id: generateId(),
-          code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today
-        });
-
-        if (document.getElementById('fHasSecond').checked) {
-          const month2 = Number(document.getElementById('fMonth2').value) || 9;
-          const rawVal2 = document.getElementById('fValue2').value;
-          const value2 = rawVal2 === '' ? value : Math.max(0, Number(rawVal2) || 0);
-          const rawContent2 = document.getElementById('fContent2').value.trim();
-          const content2 = rawContent2 || content;
-
-          items.push({
-            id: generateId(),
-            code, name, status, shares, category,
-            month: month2,
-            value: value2,
-            rewardType: rawContent2 ? undefined : rewardType,
-            content: content2,
-            memo,
-            updatedAt: today
-          });
-          showToast(`${name}を${month}月・${month2}月の2件で追加しました 🎉`);
-        } else {
-          showToast(`${name}（${month}月）を追加しました ✨`);
-        }
-      }
-
-      saveData();
-      closeFormModal();
-      renderAll();
-    }
-
-    // =========================================================
-    // グラフタブ描画（円グラフ / 棒グラフ・ジャンル別・優待品別）
+    // グラフタブ描画（円／棒・金額／件数）
     // =========================================================
     function setChartType(type) {
       chartType = type;
@@ -1717,316 +1273,290 @@
       renderStats();
     }
 
+    function updateChartToggleButtons() {
+      const pairs = [
+        ['chart-type-pie', chartType === 'pie'],
+        ['chart-type-bar', chartType === 'bar'],
+        ['chart-metric-value', chartMetric === 'value'],
+        ['chart-metric-count', chartMetric === 'count'],
+        ['cat-chart-type-pie', catChartType === 'pie'],
+        ['cat-chart-type-bar', catChartType === 'bar'],
+        ['cat-chart-metric-value', catChartMetric === 'value'],
+        ['cat-chart-metric-count', catChartMetric === 'count']
+      ];
+      pairs.forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = active
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-gradient-to-r from-pop-pink to-pop-coral text-white shadow-sm'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
+      });
+    }
+
+    // ドーナツSVG生成ユーティリティ
     function buildDonutSvg(segments, centerTop, centerBottom) {
-      const valid = segments.filter(s => s.amount > 0);
-      const total = valid.reduce((sum, s) => sum + s.amount, 0);
+      const total = segments.reduce((s, d) => s + d.val, 0);
       if (total <= 0) {
-        return `<div class="text-center text-xs text-zinc-500 py-8">集計できるデータがありません</div>`;
+        return `
+          <div class="py-8 text-center text-xs font-bold text-zinc-500">
+            表示できるデータがありません
+          </div>
+        `;
       }
 
+      const size = 200;
       const cx = 100;
       const cy = 100;
       const r = 74;
-      const innerR = 46;
-      let svgPaths = '';
+      const ir = 46;
+      let startAngle = -Math.PI / 2;
 
-      if (valid.length === 1) {
-        const seg = valid[0];
-        svgPaths = `
-          <circle cx="${cx}" cy="${cy}" r="${(r + innerR) / 2}" fill="none"
-            stroke="${seg.color}" stroke-width="${r - innerR}"
-            class="cursor-pointer hover:opacity-85 transition"
-            onclick="${seg.onClick}">
-            <title>${escapeHtml(seg.title)}</title>
-          </circle>
-        `;
-      } else {
-        let currentAngle = -Math.PI / 2;
-        svgPaths = valid.map(seg => {
-          const sliceAngle = (seg.amount / total) * Math.PI * 2;
-          const startAngle = currentAngle;
-          const endAngle = currentAngle + sliceAngle;
-          currentAngle = endAngle;
-
-          const x1 = cx + r * Math.cos(startAngle);
-          const y1 = cy + r * Math.sin(startAngle);
-          const x2 = cx + r * Math.cos(endAngle);
-          const y2 = cy + r * Math.sin(endAngle);
-
-          const ix1 = cx + innerR * Math.cos(endAngle);
-          const iy1 = cy + innerR * Math.sin(endAngle);
-          const ix2 = cx + innerR * Math.cos(startAngle);
-          const iy2 = cy + innerR * Math.sin(startAngle);
-
-          const largeArc = sliceAngle > Math.PI ? 1 : 0;
-          const d = [
-            `M ${x1.toFixed(2)} ${y1.toFixed(2)}`,
-            `A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
-            `L ${ix1.toFixed(2)} ${iy1.toFixed(2)}`,
-            `A ${innerR} ${innerR} 0 ${largeArc} 0 ${ix2.toFixed(2)} ${iy2.toFixed(2)}`,
-            'Z'
-          ].join(' ');
-
+      const paths = segments.filter(s => s.val > 0).map(seg => {
+        const ratio = seg.val / total;
+        if (ratio >= 0.9999) {
           return `
-            <path d="${d}" fill="${seg.color}" stroke="#1B1B27" stroke-width="2.2"
-              class="cursor-pointer hover:opacity-85 transition"
-              onclick="${seg.onClick}">
-              <title>${escapeHtml(seg.title)}</title>
-            </path>
+            <circle cx="${cx}" cy="${cy}" r="${(r + ir) / 2}" fill="none" stroke="${seg.color}" stroke-width="${r - ir}"
+              class="cursor-pointer hover:opacity-85 transition" onclick="${seg.onClick}">
+              <title>${escapeHtml(seg.label)}: ${escapeHtml(seg.display)}</title>
+            </circle>
           `;
-        }).join('');
-      }
+        }
+        const angle = ratio * Math.PI * 2;
+        const endAngle = startAngle + angle;
+        const largeArc = angle > Math.PI ? 1 : 0;
+
+        const x1 = cx + r * Math.cos(startAngle);
+        const y1 = cy + r * Math.sin(startAngle);
+        const x2 = cx + r * Math.cos(endAngle);
+        const y2 = cy + r * Math.sin(endAngle);
+        const ix1 = cx + ir * Math.cos(endAngle);
+        const iy1 = cy + ir * Math.sin(endAngle);
+        const ix2 = cx + ir * Math.cos(startAngle);
+        const iy2 = cy + ir * Math.sin(startAngle);
+
+        startAngle = endAngle;
+
+        const d = [
+          `M ${x1.toFixed(2)} ${y1.toFixed(2)}`,
+          `A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`,
+          `L ${ix1.toFixed(2)} ${iy1.toFixed(2)}`,
+          `A ${ir} ${ir} 0 ${largeArc} 0 ${ix2.toFixed(2)} ${iy2.toFixed(2)}`,
+          'Z'
+        ].join(' ');
+
+        return `
+          <path d="${d}" fill="${seg.color}" stroke="#1B1B27" stroke-width="2"
+            class="cursor-pointer hover:opacity-85 transition" onclick="${seg.onClick}">
+            <title>${escapeHtml(seg.label)}: ${escapeHtml(seg.display)}</title>
+          </path>
+        `;
+      }).join('');
 
       return `
         <div class="flex justify-center">
-          <svg viewBox="0 0 200 200" class="w-48 h-48 md:w-52 md:h-52 drop-shadow-md">
-            ${svgPaths}
-            <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">${escapeHtml(centerTop)}</text>
-            <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="800">${escapeHtml(centerBottom)}</text>
+          <svg viewBox="0 0 ${size} ${size}" class="w-48 h-48 md:w-52 md:h-52 drop-shadow-md">
+            ${paths}
+            <text x="100" y="95" text-anchor="middle" fill="#94A3B8" font-size="10" font-weight="700">${escapeHtml(centerTop)}</text>
+            <text x="100" y="114" text-anchor="middle" fill="#F8FAFC" font-size="14" font-weight="800">${escapeHtml(centerBottom)}</text>
           </svg>
         </div>
       `;
     }
 
     function renderStats() {
+      updateChartToggleButtons();
+
       const holding = items.filter(i => i.status === 'holding');
       const sold = items.filter(i => i.status === 'sold');
       const totalVal = holding.reduce((s, i) => s + (Number(i.value) || 0), 0);
-      const uniqueCodes = new Set(holding.map(i => String(i.code).trim()).filter(Boolean));
 
       document.getElementById('statsTotalMoney').textContent = `¥${totalVal.toLocaleString()}`;
       document.getElementById('statsTotalEntries').textContent = `${holding.length}回`;
-      document.getElementById('statsUniqueStocks').textContent = `${uniqueCodes.size}社`;
+      document.getElementById('statsUniqueStocks').textContent = `${countUniqueStocks(holding)}社`;
       document.getElementById('statsSoldCount').textContent = `${sold.length}件`;
 
-      // トグルボタン見た目更新（権利月別）
-      ['pie', 'bar'].forEach(t => {
-        const el = document.getElementById(`chart-type-${t}`);
-        el.className = chartType === t
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-pink text-white shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
-      });
-      ['value', 'count'].forEach(m => {
-        const el = document.getElementById(`chart-metric-${m}`);
-        el.className = chartMetric === m
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-yellow text-zinc-950 shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
-      });
-
-      // トグルボタン見た目更新（ジャンル別）
-      ['pie', 'bar'].forEach(t => {
-        const el = document.getElementById(`cat-chart-type-${t}`);
-        el.className = catChartType === t
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-pink text-white shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
-      });
-      ['value', 'count'].forEach(m => {
-        const el = document.getElementById(`cat-chart-metric-${m}`);
-        el.className = catChartMetric === m
-          ? 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition bg-pop-yellow text-zinc-950 shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition text-zinc-400 hover:text-zinc-200';
-      });
-
-      // --- 1. 月別グラフ ---
-      const monthlyEl = document.getElementById('monthlyChart');
-      const monthRows = [];
+      // 1. 権利月ごとのバランス
+      const monthData = [];
       for (let m = 1; m <= 12; m++) {
         const list = holding.filter(i => Number(i.month) === m);
-        const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
-        const metricVal = chartMetric === 'value' ? val : list.length;
-        monthRows.push({ month: m, count: list.length, value: val, metricVal, color: MONTH_COLORS[m].hex, bg: MONTH_COLORS[m].bg });
+        const valSum = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+        const val = chartMetric === 'value' ? valSum : list.length;
+        monthData.push({
+          month: m,
+          label: `${m}月`,
+          val,
+          valSum,
+          count: list.length,
+          color: MONTH_COLORS[m].hex,
+          display: chartMetric === 'value' ? `¥${valSum.toLocaleString()}` : `${list.length}件`,
+          onClick: `jumpToMonth(${m})`
+        });
       }
-      const totalMonthMetric = monthRows.reduce((s, r) => s + r.metricVal, 0);
+
+      const monthlyContainer = document.getElementById('monthlyChart');
+      const totalMonthMetric = monthData.reduce((s, d) => s + d.val, 0);
 
       if (chartType === 'pie') {
-        const monthSegments = monthRows.map(r => ({
-          amount: r.metricVal,
-          color: r.color,
-          title: `${r.month}月: ${r.count}件 / ¥${r.value.toLocaleString()}`,
-          onClick: `jumpToMonth(${r.month})`
-        }));
-        monthlyEl.innerHTML = `
-          <div class="space-y-3 animate-pop">
-            ${buildDonutSvg(
-              monthSegments,
-              chartMetric === 'value' ? '年間目安合計' : '年間優待回数',
-              chartMetric === 'value' ? `¥${totalVal.toLocaleString()}` : `${holding.length}件`
-            )}
-            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2 pt-1">
-              ${monthRows.filter(r => r.count > 0).map(r => {
-                const pct = totalMonthMetric > 0 ? Math.round((r.metricVal / totalMonthMetric) * 100) : 0;
-                return `
-                  <button onclick="jumpToMonth(${r.month})"
-                    class="flex flex-col bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 hover:border-pink-500/40 rounded-2xl p-2 text-left transition active:scale-95">
-                    <div class="flex items-center justify-between">
-                      <span class="flex items-center gap-1 text-xs font-extrabold text-white">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background-color:${r.color}"></span>
-                        ${r.month}月
-                      </span>
-                      <span class="text-[10px] font-bold text-zinc-400">${pct}%</span>
-                    </div>
-                    <div class="text-[11px] font-extrabold text-pop-pink mt-0.5">
-                      ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
+        const donut = buildDonutSvg(
+          monthData,
+          chartMetric === 'value' ? '年間合計' : '年間受取',
+          chartMetric === 'value' ? `¥${totalVal.toLocaleString()}` : `${holding.length}件`
+        );
+        const legend = monthData.filter(d => d.val > 0).map(d => {
+          const pct = totalMonthMetric > 0 ? Math.round((d.val / totalMonthMetric) * 100) : 0;
+          return `
+            <button type="button" onclick="jumpToMonth(${d.month})"
+              class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 text-left transition active:scale-95">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${d.color}"></span>
+                <span class="text-xs font-extrabold text-zinc-100">${d.label}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[11px] font-extrabold text-white">${d.display}</div>
+                <div class="text-[10px] font-bold text-zinc-500">${pct}%</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+        monthlyContainer.innerHTML = `
+          <div class="grid grid-cols-1 md:grid-cols-5 gap-4 items-center">
+            <div class="md:col-span-2">${donut}</div>
+            <div class="md:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-2">${legend || '<p class="col-span-full text-center text-xs text-zinc-500">データなし</p>'}</div>
           </div>
         `;
       } else {
-        const maxMonthMetric = Math.max(1, ...monthRows.map(r => r.metricVal));
-        monthlyEl.innerHTML = `
-          <div class="space-y-2 animate-pop">
-            ${monthRows.map(r => {
-              const widthPct = Math.round((r.metricVal / maxMonthMetric) * 100);
+        const maxVal = Math.max(...monthData.map(d => d.val), 1);
+        monthlyContainer.innerHTML = `
+          <div class="space-y-2">
+            ${monthData.map(d => {
+              const pct = Math.round((d.val / maxVal) * 100);
               return `
-                <button onclick="jumpToMonth(${r.month})" class="w-full flex items-center gap-2.5 text-left active:scale-98 transition">
-                  <span class="w-9 text-xs font-extrabold text-zinc-300 shrink-0">${r.month}月</span>
-                  <div class="flex-1 bg-pop-well border border-zinc-800/80 h-6 rounded-full overflow-hidden p-0.5">
-                    <div class="h-full rounded-full transition-all duration-300" style="width:${r.metricVal > 0 ? Math.max(6, widthPct) : 0}%; background-color:${r.color}"></div>
+                <button type="button" onclick="jumpToMonth(${d.month})"
+                  class="w-full flex items-center gap-2.5 group text-left hover:bg-pop-well/70 p-1 rounded-xl transition">
+                  <span class="w-8 text-xs font-extrabold text-zinc-300 shrink-0">${d.label}</span>
+                  <div class="flex-1 h-4 bg-pop-well rounded-full overflow-hidden border border-zinc-800">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${d.color}"></div>
                   </div>
-                  <div class="w-24 text-right shrink-0">
-                    <div class="text-xs font-extrabold text-white leading-tight">
-                      ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
-                    </div>
-                    <div class="text-[10px] font-bold text-zinc-400">${r.count}件</div>
-                  </div>
+                  <span class="w-20 text-right text-[11px] font-extrabold text-zinc-200 shrink-0">${d.display}</span>
                 </button>
               `;
             }).join('')}
-            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 月をタップすると該当月の優待リストへ移動します</p>
           </div>
         `;
       }
 
-      // --- 2. ジャンル別グラフ（円 / 棒・金額 / 件数対応） ---
-      const catEl = document.getElementById('categoryChart');
-      const catRows = Object.entries(CATEGORIES).map(([key, cat]) => {
-        const list = holding.filter(i => i.category === key);
-        const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
-        const metricVal = catChartMetric === 'value' ? val : list.length;
-        return { key, ...cat, count: list.length, value: val, metricVal };
-      }).filter(r => r.count > 0).sort((a, b) => b.metricVal - a.metricVal);
-
-      const catTotalMetric = catRows.reduce((s, r) => s + r.metricVal, 0);
-
-      if (catRows.length === 0) {
-        catEl.innerHTML = `<div class="text-center text-xs text-zinc-500 py-4">保有中のデータがありません</div>`;
-      } else if (catChartType === 'pie') {
-        const catSegments = catRows.map(r => ({
-          amount: r.metricVal,
-          color: r.hex,
-          title: `${r.label}: ${r.count}件 / ¥${r.value.toLocaleString()}`,
-          onClick: `jumpToCategory('${r.key}')`
-        }));
-        catEl.innerHTML = `
-          <div class="space-y-3 animate-pop">
-            ${buildDonutSvg(
-              catSegments,
-              catChartMetric === 'value' ? 'ジャンル別(金額)' : 'ジャンル別(件数)',
-              `${catRows.length}ジャンル`
-            )}
-            <div class="grid grid-cols-2 gap-2 pt-1">
-              ${catRows.map(r => {
-                const pct = catTotalMetric > 0 ? Math.round((r.metricVal / catTotalMetric) * 100) : 0;
-                return `
-                  <button onclick="jumpToCategory('${r.key}')"
-                    class="flex items-center justify-between gap-1.5 bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 hover:border-pink-500/40 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${r.hex}"></span>
-                      <span class="text-xs font-extrabold text-white truncate">${r.emoji} ${r.label}</span>
-                    </div>
-                    <div class="text-right shrink-0">
-                      <div class="text-[11px] font-extrabold text-white leading-tight">
-                        ${catChartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
-                      </div>
-                      <div class="text-[10px] font-bold text-zinc-400">${pct}% (${r.count}件)</div>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
-          </div>
-        `;
-      } else {
-        const maxCatMetric = Math.max(1, ...catRows.map(r => r.metricVal));
-        catEl.innerHTML = `
-          <div class="space-y-2.5 animate-pop">
-            ${catRows.map(r => {
-              const widthPct = Math.round((r.metricVal / maxCatMetric) * 100);
-              const pct = catTotalMetric > 0 ? Math.round((r.metricVal / catTotalMetric) * 100) : 0;
-              return `
-                <button onclick="jumpToCategory('${r.key}')" class="w-full flex items-center gap-2.5 text-left active:scale-98 transition">
-                  <span class="w-20 text-xs font-extrabold text-zinc-200 shrink-0 truncate">${r.emoji} ${r.label}</span>
-                  <div class="flex-1 bg-pop-well border border-zinc-800/80 h-6 rounded-full overflow-hidden p-0.5">
-                    <div class="h-full rounded-full transition-all duration-300" style="width:${r.metricVal > 0 ? Math.max(6, widthPct) : 0}%; background-color:${r.hex}"></div>
-                  </div>
-                  <div class="w-24 text-right shrink-0">
-                    <div class="text-xs font-extrabold text-white leading-tight">
-                      ${catChartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
-                    </div>
-                    <div class="text-[10px] font-bold text-zinc-400">${pct}%</div>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 ジャンルをタップすると該当銘柄だけに絞り込みます</p>
-          </div>
-        `;
-      }
-
-      // --- 3. 優待品別円グラフ ---
-      const rewardEl = document.getElementById('rewardTypeChart');
-      const rewardRows = Object.entries(REWARD_TYPES).map(([key, rt]) => {
+      // 2. 優待品別の割合（保有中）
+      const rewardData = Object.keys(REWARD_TYPES).map(key => {
+        const rt = REWARD_TYPES[key];
         const list = holding.filter(i => classifyRewardType(i) === key);
-        const val = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
-        const metricVal = chartMetric === 'value' ? val : list.length;
-        return { key, ...rt, count: list.length, value: val, metricVal };
-      }).filter(r => r.count > 0).sort((a, b) => b.metricVal - a.metricVal);
+        const valSum = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+        const val = chartMetric === 'value' ? valSum : list.length;
+        return {
+          key,
+          label: `${rt.emoji} ${rt.label}`,
+          val,
+          color: rt.hex,
+          display: chartMetric === 'value' ? `¥${valSum.toLocaleString()}` : `${list.length}件`,
+          onClick: `jumpToRewardType('${key}')`
+        };
+      }).filter(d => d.val > 0).sort((a, b) => b.val - a.val);
 
-      const rewardTotalMetric = rewardRows.reduce((s, r) => s + r.metricVal, 0);
-      const rewardSegments = rewardRows.map(r => ({
-        amount: r.metricVal,
-        color: r.hex,
-        title: `${r.label}: ${r.count}件 / ¥${r.value.toLocaleString()}`,
-        onClick: `jumpToRewardType('${r.key}')`
-      }));
-
-      rewardEl.innerHTML = rewardRows.length === 0
-        ? `<div class="text-center text-xs text-zinc-500 py-4">保有中のデータがありません</div>`
-        : `
-          <div class="space-y-3 animate-pop">
-            ${buildDonutSvg(
-              rewardSegments,
-              chartMetric === 'value' ? '優待品別(金額)' : '優待品別(件数)',
-              `${rewardRows.length}種類`
-            )}
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
-              ${rewardRows.map(r => {
-                const pct = rewardTotalMetric > 0 ? Math.round((r.metricVal / rewardTotalMetric) * 100) : 0;
-                return `
-                  <button onclick="jumpToRewardType('${r.key}')"
-                    class="flex items-center justify-between gap-1.5 bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 hover:border-pink-500/40 rounded-2xl px-2.5 py-2 text-left transition active:scale-95">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${r.hex}"></span>
-                      <span class="text-xs font-extrabold text-white truncate">${r.emoji} ${r.label}</span>
-                    </div>
-                    <div class="text-right shrink-0">
-                      <div class="text-[11px] font-extrabold text-white leading-tight">
-                        ${chartMetric === 'value' ? `¥${r.value.toLocaleString()}` : `${r.count}件`}
-                      </div>
-                      <div class="text-[10px] font-bold text-zinc-400">${pct}% (${r.count}件)</div>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
+      const totalRewardMetric = rewardData.reduce((s, d) => s + d.val, 0);
+      const rewardDonut = buildDonutSvg(
+        rewardData,
+        chartMetric === 'value' ? '優待品別' : '優待品件数',
+        chartMetric === 'value' ? `¥${totalVal.toLocaleString()}` : `${holding.length}件`
+      );
+      const rewardLegend = rewardData.map(d => {
+        const pct = totalRewardMetric > 0 ? Math.round((d.val / totalRewardMetric) * 100) : 0;
+        return `
+          <button type="button" onclick="jumpToRewardType('${d.key}')"
+            class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 text-left transition active:scale-95">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${d.color}"></span>
+              <span class="text-xs font-extrabold text-zinc-100 truncate">${escapeHtml(d.label)}</span>
             </div>
-            <p class="text-[10px] text-center text-zinc-500 pt-1">💡 優待品をタップすると該当銘柄だけに絞り込みます</p>
+            <div class="text-right shrink-0">
+              <div class="text-[11px] font-extrabold text-white">${d.display}</div>
+              <div class="text-[10px] font-bold text-zinc-500">${pct}%</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+      document.getElementById('rewardTypeChart').innerHTML = `
+        <div class="space-y-3">
+          ${rewardDonut}
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${rewardLegend}</div>
+        </div>
+      `;
+
+      // 3. ジャンル別の割合（保有中：円／棒・金額／件数切替対応）
+      const catData = Object.keys(CATEGORIES).map(key => {
+        const c = CATEGORIES[key];
+        const list = holding.filter(i => i.category === key);
+        const valSum = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
+        const val = catChartMetric === 'value' ? valSum : list.length;
+        return {
+          key,
+          label: `${c.emoji} ${c.label}`,
+          val,
+          color: c.hex,
+          display: catChartMetric === 'value' ? `¥${valSum.toLocaleString()}` : `${list.length}件`,
+          onClick: `jumpToCategory('${key}')`
+        };
+      }).filter(d => d.val > 0).sort((a, b) => b.val - a.val);
+
+      const catContainer = document.getElementById('categoryChart');
+      const totalCatMetric = catData.reduce((s, d) => s + d.val, 0);
+
+      if (catChartType === 'pie') {
+        const catDonut = buildDonutSvg(
+          catData,
+          catChartMetric === 'value' ? 'ジャンル別' : 'ジャンル件数',
+          catChartMetric === 'value' ? `¥${totalVal.toLocaleString()}` : `${holding.length}件`
+        );
+        const catLegend = catData.map(d => {
+          const pct = totalCatMetric > 0 ? Math.round((d.val / totalCatMetric) * 100) : 0;
+          return `
+            <button type="button" onclick="jumpToCategory('${d.key}')"
+              class="flex items-center justify-between gap-2 px-2.5 py-2 rounded-2xl bg-pop-well hover:bg-zinc-800/90 border border-zinc-800 text-left transition active:scale-95">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${d.color}"></span>
+                <span class="text-xs font-extrabold text-zinc-100 truncate">${escapeHtml(d.label)}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="text-[11px] font-extrabold text-white">${d.display}</div>
+                <div class="text-[10px] font-bold text-zinc-500">${pct}%</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+        catContainer.innerHTML = `
+          <div class="space-y-3">
+            ${catDonut}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${catLegend}</div>
           </div>
         `;
+      } else {
+        const maxCat = Math.max(...catData.map(d => d.val), 1);
+        catContainer.innerHTML = `
+          <div class="space-y-2.5">
+            ${catData.map(d => {
+              const pct = Math.round((d.val / maxCat) * 100);
+              return `
+                <button type="button" onclick="jumpToCategory('${d.key}')"
+                  class="w-full flex items-center gap-2.5 text-left hover:bg-pop-well/70 p-1 rounded-xl transition">
+                  <span class="w-20 text-xs font-extrabold text-zinc-200 truncate shrink-0">${escapeHtml(d.label)}</span>
+                  <div class="flex-1 h-4 bg-pop-well rounded-full overflow-hidden border border-zinc-800">
+                    <div class="h-full rounded-full transition-all duration-300" style="width:${pct}%; background:${d.color}"></div>
+                  </div>
+                  <span class="w-20 text-right text-[11px] font-extrabold text-zinc-200 shrink-0">${d.display}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
     }
 
     function jumpToMonth(m) {
@@ -2053,112 +1583,534 @@
       switchTab('list');
     }
 
-    function jumpToCategory(catKey) {
-      statusFilter = 'holding';
-      selectedMonth = 'all';
-      rewardTypeFilter = 'all';
-      document.getElementById('categoryFilter').value = catKey;
-      switchTab('list');
-    }
-
-    function jumpToRewardType(typeKey) {
-      statusFilter = 'holding';
-      selectedMonth = 'all';
-      rewardTypeFilter = typeKey;
-      document.getElementById('categoryFilter').value = 'all';
-      switchTab('list');
-    }
-
     function clearRewardTypeFilter() {
       rewardTypeFilter = 'all';
       renderList();
     }
 
     // =========================================================
-    // データ管理（バックアップ・復元・初期化）
+    // 追加・編集モーダル & 入力連動ロジック
+    // =========================================================
+    function renderCategoryPicker(selectedCat) {
+      const picker = document.getElementById('categoryPicker');
+      document.getElementById('fCategory').value = selectedCat;
+      picker.innerHTML = Object.keys(CATEGORIES).map(key => {
+        const c = CATEGORIES[key];
+        const active = key === selectedCat;
+        return `
+          <button type="button" onclick="selectFormCategory('${key}')"
+            class="py-2 px-2 rounded-xl text-xs font-extrabold border-2 transition active:scale-95 ${
+              active
+                ? 'bg-pink-500/20 text-white border-pop-pink shadow-sm'
+                : 'bg-pop-well text-zinc-400 border-zinc-800 hover:border-zinc-700'
+            }">
+            ${c.emoji} ${c.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectFormCategory(catKey) {
+      renderCategoryPicker(catKey);
+      const defaultReward = CATEGORY_DEFAULT_REWARD[catKey] || 'other';
+      selectFormRewardType(defaultReward);
+    }
+
+    function renderRewardTypePicker(selectedType) {
+      const picker = document.getElementById('rewardTypePicker');
+      document.getElementById('fRewardType').value = selectedType;
+      picker.innerHTML = Object.keys(REWARD_TYPES).map(key => {
+        const rt = REWARD_TYPES[key];
+        const active = key === selectedType;
+        return `
+          <button type="button" onclick="selectFormRewardType('${key}')"
+            class="py-2 px-2.5 rounded-xl text-xs font-extrabold border-2 text-left transition active:scale-95 ${
+              active
+                ? 'bg-pink-500/20 text-white border-pop-pink shadow-sm'
+                : 'bg-pop-well text-zinc-400 border-zinc-800 hover:border-zinc-700'
+            }">
+            ${rt.emoji} ${rt.label}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectFormRewardType(typeKey, forceShowCustom = false) {
+      renderRewardTypePicker(typeKey);
+      const wrap = document.getElementById('fContentCustomWrap');
+      if (typeKey === 'other' || forceShowCustom) {
+        wrap.classList.remove('hidden');
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function toggleSharesCustomField() {
+      const val = document.getElementById('fSharesSelect').value;
+      const wrap = document.getElementById('fSharesCustomWrap');
+      if (val === 'custom') {
+        wrap.classList.remove('hidden');
+        document.getElementById('fSharesCustom').focus();
+      } else {
+        wrap.classList.add('hidden');
+      }
+    }
+
+    function toggleSecondMonthFields() {
+      const checked = document.getElementById('fHasSecond').checked;
+      const fields = document.getElementById('secondMonthFields');
+      if (checked) {
+        fields.classList.remove('hidden');
+      } else {
+        fields.classList.add('hidden');
+      }
+    }
+
+    function openFormModal(editId = null) {
+      closeAllCustomSelects();
+      const modal = document.getElementById('formModal');
+      const title = document.getElementById('modalTitle');
+      const secondSec = document.getElementById('secondMonthSection');
+      document.getElementById('lookupStatus').textContent = '';
+      document.getElementById('stockSuggestBox').classList.add('hidden');
+      document.getElementById('stockSuggestBox').innerHTML = '';
+
+      if (editId) {
+        const target = items.find(i => i.id === editId);
+        if (!target) return;
+        title.textContent = '✏️ 優待内容を編集';
+        secondSec.classList.add('hidden');
+        document.getElementById('editId').value = target.id;
+        document.getElementById('fCode').value = target.code || '';
+        document.getElementById('fName').value = target.name || '';
+        setCustomSelectValue('fStatus', target.status || 'holding');
+
+        const sh = Number(target.shares) || 100;
+        if (SHARES_PRESETS.includes(sh)) {
+          setCustomSelectValue('fSharesSelect', String(sh));
+          document.getElementById('fSharesCustom').value = '';
+        } else {
+          setCustomSelectValue('fSharesSelect', 'custom');
+          document.getElementById('fSharesCustom').value = sh;
+        }
+        toggleSharesCustomField();
+
+        renderCategoryPicker(target.category || 'other');
+        setCustomSelectValue('fMonth', String(target.month || 3));
+        document.getElementById('fValue').value = target.value != null ? target.value : '';
+        document.getElementById('fContent').value = target.content || '';
+        document.getElementById('fMemo').value = target.memo || '';
+
+        const detectedType = classifyRewardType(target);
+        const exactMatchLabel = REWARD_TYPES[detectedType] && target.content === REWARD_TYPES[detectedType].label;
+        selectFormRewardType(detectedType, !exactMatchLabel);
+      } else {
+        title.textContent = '✨ 新しい優待を追加';
+        secondSec.classList.remove('hidden');
+        document.getElementById('editId').value = '';
+        document.getElementById('fCode').value = '';
+        document.getElementById('fName').value = '';
+        setCustomSelectValue('fStatus', 'holding');
+        setCustomSelectValue('fSharesSelect', '100');
+        document.getElementById('fSharesCustom').value = '';
+        toggleSharesCustomField();
+
+        renderCategoryPicker('food');
+        selectFormRewardType('meal', false);
+
+        const defaultMonth = selectedMonth === 'all' ? (new Date().getMonth() + 1) : Number(selectedMonth);
+        const defaultMonth2 = ((defaultMonth + 5) % 12) + 1;
+        setCustomSelectValue('fMonth', String(defaultMonth));
+        setCustomSelectValue('fMonth2', String(defaultMonth2));
+        document.getElementById('fValue').value = '';
+        document.getElementById('fContent').value = '';
+        document.getElementById('fHasSecond').checked = false;
+        toggleSecondMonthFields();
+        document.getElementById('fValue2').value = '';
+        document.getElementById('fContent2').value = '';
+        document.getElementById('fMemo').value = '';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeFormModal() {
+      closeAllCustomSelects();
+      document.getElementById('formModal').classList.add('hidden');
+    }
+
+    function handleFormSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const code = document.getElementById('fCode').value.trim().toUpperCase();
+      const name = document.getElementById('fName').value.trim();
+      const status = document.getElementById('fStatus').value;
+      const sharesSel = document.getElementById('fSharesSelect').value;
+      const shares = sharesSel === 'custom'
+        ? (parseInt(document.getElementById('fSharesCustom').value, 10) || 100)
+        : (parseInt(sharesSel, 10) || 100);
+      const category = document.getElementById('fCategory').value;
+      const month = parseInt(document.getElementById('fMonth').value, 10) || 3;
+      const value = parseInt(document.getElementById('fValue').value, 10) || 0;
+      const rewardType = document.getElementById('fRewardType').value || 'other';
+      const customVisible = !document.getElementById('fContentCustomWrap').classList.contains('hidden');
+      const rawContent = document.getElementById('fContent').value.trim();
+      const content = (customVisible && rawContent)
+        ? rawContent
+        : (REWARD_TYPES[rewardType] ? REWARD_TYPES[rewardType].label : (rawContent || '株主優待'));
+      const memo = document.getElementById('fMemo').value.trim();
+      const today = getTodayStr();
+
+      if (!code || !name) {
+        showToast('証券コードと銘柄名を入力してください');
+        return;
+      }
+
+      if (editId) {
+        const idx = items.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          items[idx] = {
+            ...items[idx],
+            code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today
+          };
+        }
+        showToast('優待情報を更新しました ✨');
+      } else {
+        items.push({
+          id: generateId(),
+          code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today
+        });
+
+        if (document.getElementById('fHasSecond').checked) {
+          const month2 = parseInt(document.getElementById('fMonth2').value, 10) || (((month + 5) % 12) + 1);
+          const val2Raw = document.getElementById('fValue2').value;
+          const value2 = val2Raw !== '' ? (parseInt(val2Raw, 10) || 0) : value;
+          const content2 = document.getElementById('fContent2').value.trim() || content;
+          items.push({
+            id: generateId(),
+            code, name, status, shares, category, month: month2, value: value2, rewardType, content: content2, memo, updatedAt: today
+          });
+          showToast(`${month}月と${month2}月の2件を登録しました 🎉`);
+        } else {
+          showToast(`${name} を登録しました 🎉`);
+        }
+      }
+
+      saveData();
+      closeFormModal();
+      renderAll();
+    }
+
+    // =========================================================
+    // 証券コード ⇔ 企業名 自動補完（内蔵辞書 + 登録済 + Wikipedia）
+    // =========================================================
+    function buildLocalStockDict() {
+      const map = new Map();
+      STOCK_MASTER.forEach(([c, n]) => map.set(c.toUpperCase(), n));
+      items.forEach(i => {
+        if (i.code && i.name) map.set(String(i.code).trim().toUpperCase(), String(i.name).trim());
+      });
+      return map;
+    }
+
+    function applyStockSuggestion(code, name) {
+      document.getElementById('fCode').value = code;
+      document.getElementById('fName').value = name;
+      document.getElementById('stockSuggestBox').classList.add('hidden');
+      document.getElementById('lookupStatus').textContent = '✨ 自動入力しました';
+    }
+
+    function handleCodeInput() {
+      const code = document.getElementById('fCode').value.trim().toUpperCase();
+      const nameInput = document.getElementById('fName');
+      const statusEl = document.getElementById('lookupStatus');
+      if (code.length < 4) {
+        statusEl.textContent = '';
+        return;
+      }
+      const dict = buildLocalStockDict();
+      if (dict.has(code) && !nameInput.value.trim()) {
+        nameInput.value = dict.get(code);
+        statusEl.textContent = '✨ 企業名を自動補完';
+      }
+    }
+
+    function handleNameInput() {
+      const q = document.getElementById('fName').value.trim().toLowerCase();
+      const box = document.getElementById('stockSuggestBox');
+      if (q.length < 2) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const dict = buildLocalStockDict();
+      const matches = [];
+      for (const [code, name] of dict.entries()) {
+        if (name.toLowerCase().includes(q)) {
+          matches.push([code, name]);
+          if (matches.length >= 5) break;
+        }
+      }
+      if (matches.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      box.innerHTML = matches.map(([c, n]) => `
+        <button type="button" onclick="applyStockSuggestion('${escapeHtml(c)}', '${escapeHtml(n)}')"
+          class="px-2.5 py-1 rounded-xl bg-pop-well hover:bg-zinc-800 border border-pink-500/35 text-[11px] font-bold text-zinc-200 transition">
+          <span class="text-pop-pink font-extrabold">${escapeHtml(c)}</span> ${escapeHtml(n)}
+        </button>
+      `).join('');
+      box.classList.remove('hidden');
+    }
+
+    async function lookupStockInfo() {
+      const codeEl = document.getElementById('fCode');
+      const nameEl = document.getElementById('fName');
+      const statusEl = document.getElementById('lookupStatus');
+      const code = codeEl.value.trim().toUpperCase();
+      const name = nameEl.value.trim();
+
+      if (!code && !name) {
+        showToast('コードか企業名のどちらかを入力してください');
+        return;
+      }
+
+      const dict = buildLocalStockDict();
+
+      // 1. まずローカル辞書をチェック
+      if (code && !name && dict.has(code)) {
+        nameEl.value = dict.get(code);
+        statusEl.textContent = '✨ 辞書から企業名を補完';
+        return;
+      }
+      if (name && !code) {
+        for (const [c, n] of dict.entries()) {
+          if (n.toLowerCase().includes(name.toLowerCase())) {
+            codeEl.value = c;
+            nameEl.value = n;
+            statusEl.textContent = '✨ 辞書からコードを補完';
+            return;
+          }
+        }
+      }
+
+      // 2. Wikipedia日本語版APIでオンライン検索
+      statusEl.textContent = '🔎 オンライン検索中...';
+      try {
+        const query = code && !name ? `東証 ${code}` : `${name} 証券コード 東証`;
+        const url = `https://ja.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*&srlimit=3`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('network');
+        const data = await res.json();
+        const hits = (data && data.query && data.query.search) || [];
+
+        if (hits.length === 0) {
+          statusEl.textContent = '見つかりませんでした';
+          return;
+        }
+
+        if (code && !name) {
+          const cleanTitle = hits[0].title.replace(/\s*\(.*?\)\s*/g, '').trim();
+          nameEl.value = cleanTitle;
+          statusEl.textContent = '🌐 企業名を補完しました';
+        } else if (name && !code) {
+          const combined = hits.map(h => `${h.title} ${h.snippet}`).join(' ');
+          const m = combined.match(/(?:証券コード|東証[^0-9A-Z]{0,12}|コード[^0-9A-Z]{0,6})([1-9][0-9]{2}[0-9A-Z])/i)
+            || combined.match(/\b([1-9][0-9]{3})\b/);
+          if (m && m[1]) {
+            codeEl.value = m[1].toUpperCase();
+            statusEl.textContent = '🌐 コードを補完しました';
+          } else {
+            statusEl.textContent = 'コードが見つかりませんでした';
+          }
+        } else {
+          statusEl.textContent = '両方入力済みです';
+        }
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = '検索できませんでした（オフライン等）';
+      }
+    }
+
+    // =========================================================
+    // ステータス切替・削除・確認ダイアログ
+    // =========================================================
+    function openConfirmModal({ icon = '🤔', title, message, actions }) {
+      document.getElementById('confirmIcon').textContent = icon;
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      const box = document.getElementById('confirmActions');
+      box.innerHTML = '';
+
+      actions.forEach(act => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = act.label;
+        btn.className = act.className || 'w-full py-2.5 rounded-2xl bg-zinc-800 text-zinc-200 font-extrabold text-xs';
+        btn.onclick = () => {
+          closeConfirmModal();
+          if (act.onClick) act.onClick();
+        };
+        box.appendChild(btn);
+      });
+
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    function toggleItemStatus(id) {
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+
+      const nextStatus = target.status === 'holding' ? 'sold' : 'holding';
+      const nextLabel = nextStatus === 'sold' ? '売却済' : '保有中';
+      const sameCodeItems = items.filter(i => i.code === target.code);
+
+      if (sameCodeItems.length > 1) {
+        openConfirmModal({
+          icon: nextStatus === 'sold' ? '👋' : '✨',
+          title: `${target.name} を${nextLabel}にしますか？`,
+          message: `この銘柄は年${sameCodeItems.length}回の権利月が登録されています。`,
+          actions: [
+            {
+              label: `全${sameCodeItems.length}件をまとめて${nextLabel}にする`,
+              className: 'w-full py-2.5 rounded-2xl bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-xs shadow-pop',
+              onClick: () => {
+                const today = getTodayStr();
+                items.forEach(i => {
+                  if (i.code === target.code) {
+                    i.status = nextStatus;
+                    i.updatedAt = today;
+                  }
+                });
+                saveData();
+                renderAll();
+                showToast(`${target.name}（全${sameCodeItems.length}件）を${nextLabel}にしました`);
+              }
+            },
+            {
+              label: `${target.month}月分だけ${nextLabel}にする`,
+              className: 'w-full py-2.5 rounded-2xl bg-sky-500/20 text-sky-300 border border-sky-400/35 font-extrabold text-xs',
+              onClick: () => {
+                target.status = nextStatus;
+                target.updatedAt = getTodayStr();
+                saveData();
+                renderAll();
+                showToast(`${target.month}月分を${nextLabel}にしました`);
+              }
+            },
+            {
+              label: 'キャンセル',
+              className: 'w-full py-2.5 rounded-2xl bg-zinc-800 text-zinc-400 font-extrabold text-xs'
+            }
+          ]
+        });
+      } else {
+        target.status = nextStatus;
+        target.updatedAt = getTodayStr();
+        saveData();
+        renderAll();
+        showToast(`${target.name} を${nextLabel}にしました`);
+      }
+    }
+
+    function askDeleteItem(id) {
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+
+      openConfirmModal({
+        icon: '🗑️',
+        title: 'この優待を削除しますか？',
+        message: `${target.code} ${target.name}（${target.month}月権利）を削除します。`,
+        actions: [
+          {
+            label: '削除する',
+            className: 'w-full py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs',
+            onClick: () => {
+              items = items.filter(i => i.id !== id);
+              saveData();
+              renderAll();
+              showToast('削除しました 🗑️');
+            }
+          },
+          {
+            label: 'キャンセル',
+            className: 'w-full py-2.5 rounded-2xl bg-zinc-800 text-zinc-400 font-extrabold text-xs'
+          }
+        ]
+      });
+    }
+
+    // =========================================================
+    // バックアップ・復元・初期化
     // =========================================================
     function exportData() {
-      const json = JSON.stringify(items, null, 2);
+      const jsonStr = JSON.stringify(items, null, 2);
+      const ta = document.createElement('textarea');
+      ta.value = jsonStr;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
       try {
-        const ta = document.createElement('textarea');
-        ta.value = json;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
         document.execCommand('copy');
-        document.body.removeChild(ta);
-        showToast('バックアップデータをコピーしました 📋');
+        showToast('バックアップJSONをコピーしました 📋');
       } catch (err) {
         console.error(err);
         showToast('コピーに失敗しました');
+      } finally {
+        document.body.removeChild(ta);
       }
     }
 
     function downloadJson() {
-      try {
-        const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `puchipuchi_kabucchi_backup_${getTodayStr()}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('バックアップファイルを保存しました ⬇️');
-      } catch (err) {
-        console.error(err);
-        showToast('ファイルの保存に失敗しました');
-      }
+      const jsonStr = JSON.stringify(items, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ぷちぷちかぶっち_backup_${getTodayStr()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('バックアップファイルを保存しました ⬇️');
     }
 
     function importDataFromText() {
-      const raw = (document.getElementById('importTextarea').value || '').trim();
+      const raw = document.getElementById('importTextarea').value.trim();
       if (!raw) {
         showToast('JSONデータを貼り付けてください');
         return;
       }
       try {
         const parsed = JSON.parse(raw);
-        if (!Array.isArray(parsed)) {
-          showToast('データ形式が正しくありません（配列JSONが必要です）');
-          return;
-        }
-        items = parsed.map(i => ({
-          id: i.id || generateId(),
-          code: String(i.code || ''),
-          name: String(i.name || '名称未設定'),
-          month: Number(i.month) || 3,
-          shares: Number(i.shares) || 100,
-          category: CATEGORIES[i.category] ? i.category : 'other',
-          rewardType: REWARD_TYPES[i.rewardType] ? i.rewardType : undefined,
-          content: String(i.content || ''),
-          value: Number(i.value) || 0,
-          status: i.status === 'sold' ? 'sold' : 'holding',
-          memo: String(i.memo || ''),
-          updatedAt: i.updatedAt || getTodayStr()
-        }));
+        if (!Array.isArray(parsed)) throw new Error('not array');
+        items = parsed;
         saveData();
-        document.getElementById('importTextarea').value = '';
         renderAll();
-        showToast(`${items.length}件のデータを復元しました ✨`);
-        switchTab('list');
+        document.getElementById('importTextarea').value = '';
+        showToast(`${parsed.length}件のデータを復元しました ✨`);
       } catch (err) {
         console.error(err);
-        showToast('JSONの読み込みに失敗しました。形式を確認してください');
+        showToast('JSONの形式が正しくありません');
       }
     }
 
     function askResetDefault() {
-      showConfirm({
+      openConfirmModal({
         icon: '🔄',
         title: '初期登録の53銘柄に戻しますか？',
-        message: '現在のリストを上書きして、最初に登録した53銘柄（83件）に戻します。',
+        message: '現在の編集内容は上書きされます。必要なら先にバックアップを取ってください。',
         actions: [
           {
             label: '初期データに戻す',
-            className: 'w-full py-2.5 rounded-2xl bg-amber-500 text-zinc-950 font-extrabold text-xs shadow-sm',
+            className: 'w-full py-2.5 rounded-2xl bg-amber-500 text-zinc-950 font-extrabold text-xs',
             onClick: () => {
               items = DEFAULT_ITEMS.map(item => ({ ...item }));
               saveData();
@@ -2168,22 +2120,21 @@
           },
           {
             label: 'キャンセル',
-            className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
-            onClick: () => {}
+            className: 'w-full py-2.5 rounded-2xl bg-zinc-800 text-zinc-400 font-extrabold text-xs'
           }
         ]
       });
     }
 
     function askClearAll() {
-      showConfirm({
+      openConfirmModal({
         icon: '⚠️',
         title: 'すべてのデータを消去しますか？',
-        message: '登録されている優待データがすべて空になります。必要なら先にバックアップを取ってください。',
+        message: '登録されているすべての優待データが削除されます。',
         actions: [
           {
             label: 'すべて消去する',
-            className: 'w-full py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs shadow-sm',
+            className: 'w-full py-2.5 rounded-2xl bg-rose-500 text-white font-extrabold text-xs',
             onClick: () => {
               items = [];
               saveData();
@@ -2193,68 +2144,21 @@
           },
           {
             label: 'キャンセル',
-            className: 'w-full py-2 rounded-2xl bg-zinc-800 text-zinc-300 font-extrabold text-xs',
-            onClick: () => {}
+            className: 'w-full py-2.5 rounded-2xl bg-zinc-800 text-zinc-400 font-extrabold text-xs'
           }
         ]
       });
     }
 
     // =========================================================
-    // 確認モーダル & トースト通知
-    // =========================================================
-    function showConfirm({ icon, title, message, actions }) {
-      document.getElementById('confirmIcon').textContent = icon || '🤔';
-      document.getElementById('confirmTitle').textContent = title || '確認';
-      document.getElementById('confirmMessage').textContent = message || '';
-
-      const actionsEl = document.getElementById('confirmActions');
-      actionsEl.innerHTML = '';
-      actions.forEach(act => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = act.label;
-        btn.className = act.className;
-        btn.onclick = () => {
-          closeConfirm();
-          if (typeof act.onClick === 'function') act.onClick();
-        };
-        actionsEl.appendChild(btn);
-      });
-
-      document.getElementById('confirmModal').classList.remove('hidden');
-    }
-
-    function closeConfirm() {
-      document.getElementById('confirmModal').classList.add('hidden');
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.classList.remove('hidden');
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        el.classList.add('hidden');
-      }, 2400);
-    }
-
-    // =========================================================
-    // 初期化
+    // 初期化エントリーポイント
     // =========================================================
     function init() {
       loadData();
       initCustomSelects();
       switchTab('list');
-      requestAnimationFrame(() => scrollToActiveMonth(true));
-      setTimeout(() => scrollToActiveMonth(true), 200);
+      setTimeout(() => scrollToActiveMonth(true), 80);
     }
-
-    document.addEventListener('click', (e) => {
-      if (!e.target.closest('[data-custom-select]')) {
-        closeAllCustomSelects();
-      }
-    });
 
     window.addEventListener('DOMContentLoaded', init);
     window.addEventListener('load', () => scrollToActiveMonth(true));
