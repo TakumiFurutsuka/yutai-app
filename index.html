@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -115,8 +116,16 @@
             🎁
           </div>
           <div>
-            <h1 class="text-lg md:text-xl font-extrabold tracking-tight text-white leading-tight">ぷちぷちかぶっち</h1>
-            <p class="text-[11px] md:text-xs font-bold text-pop-pink">まいにち楽しい優待管理</p>
+            <label class="block text-[11px] font-extrabold text-pink-300 mb-1.5">優待品の種類（7項目から選択・グラフ分類用）</label>
+            <div id="rewardTypePicker" class="grid grid-cols-2 gap-1.5">
+              <!-- JSで7項目ボタンを生成 -->
+            </div>
+            <input type="hidden" id="fRewardType" value="meal" />
+          </div>
+          <div id="fContentCustomWrap">
+            <label id="fContentLabel" class="block text-[11px] font-extrabold text-pink-300 mb-1">具体的な優待内容（手入力・空欄でもOK）</label>
+            <textarea id="fContent" rows="2" placeholder="例：dポイント 1,500pt / 食事券 3,000円分"
+              class="w-full px-3 py-2 text-sm font-medium bg-pop-well text-white placeholder-zinc-500 border-2 border-pink-500/35 focus:border-pop-pink rounded-xl outline-none"></textarea>
           </div>
         </div>
         <!-- サマリーバッジ -->
@@ -212,6 +221,166 @@
           <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-sky-500/25">
             <div class="text-[10px] font-bold text-sky-300">年間受取回数</div>
             <div id="statsTotalEntries" class="text-lg font-extrabold text-white mt-0.5">0回</div>
+          </div>
+          <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-emerald-500/25">
+            <div class="text-[10px] font-bold text-emerald-300">保有銘柄数</div>
+            <div id="statsUniqueStocks" class="text-lg font-extrabold text-white mt-0.5">0社</div>
+          </div>
+          <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-zinc-800">
+            <div class="text-[10px] font-bold text-zinc-400">売却済レコード</div>
+            <div id="statsSoldCount" class="text-lg font-extrabold text-zinc-300 mt-0.5">0件</div>
+          </div>
+        </div>
+
+        <!-- 1. 権利月ごとのバランス -->
+        <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+              <span>📅</span> 権利月ごとのバランス
+            </h2>
+            <!-- 表示切替ボタン -->
+            <div class="flex items-center gap-1.5">
+              <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
+                <button onclick="setChartType('pie')" id="chart-type-pie"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
+                <button onclick="setChartType('bar')" id="chart-type-bar"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
+              </div>
+              <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
+                <button onclick="setChartMetric('value')" id="chart-metric-value"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
+                <button onclick="setChartMetric('count')" id="chart-metric-count"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🔢 件数</button>
+              </div>
+            </div>
+          </div>
+          <div id="monthlyChart">
+            <!-- JSで生成 -->
+          </div>
+        </div>
+
+        <!-- 2. 優待品別の割合 & 3. ジャンル別の割合（Fold大画面では左右2列） -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <!-- 2. 優待品別の割合 -->
+          <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <span>🎁</span> 優待品別の割合（保有中）
+              </h2>
+              <span class="text-[10px] font-bold text-pop-pink/90">優待内容から自動分類</span>
+            </div>
+            <div id="rewardTypeChart">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+
+          <!-- 3. ジャンル別の割合（円／棒・金額／件数切替対応） -->
+          <div class="bg-pop-card p-4 md:p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-1.5">
+                <span>🍩</span> ジャンル別の割合（保有中）
+              </h2>
+              <div class="flex items-center gap-1.5">
+                <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
+                  <button onclick="setCatChartType('pie')" id="cat-chart-type-pie"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🍩 円</button>
+                  <button onclick="setCatChartType('bar')" id="cat-chart-type-bar"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">📊 棒</button>
+                </div>
+                <div class="flex bg-pop-well p-1 rounded-xl border border-zinc-800">
+                  <button onclick="setCatChartMetric('value')" id="cat-chart-metric-value"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">💰 金額</button>
+                  <button onclick="setCatChartMetric('count')" id="cat-chart-metric-count"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition">🔢 件数</button>
+                </div>
+              </div>
+            </div>
+            <div id="categoryChart">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== タブ3: データ管理 ==================== -->
+      <section id="view-settings" class="hidden space-y-4 md:space-y-0 md:grid md:grid-cols-2 md:gap-5 md:items-start pb-6">
+        <div class="bg-pop-card p-5 rounded-3xl shadow-card border border-zinc-800 space-y-4">
+          <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+            <span>💾</span> データのバックアップと復元
+          </h2>
+          <p class="text-xs text-zinc-400 leading-relaxed">
+            入力した優待データはこのスマホ（ブラウザ）の中に自動保存されます。機種変更や万が一に備えて、JSONデータとしてコピー・保存しておくことができます。
+          </p>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <button onclick="exportData()"
+              class="w-full py-3 px-4 rounded-2xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 font-extrabold text-xs border border-sky-400/35 flex items-center justify-center gap-2 active:scale-95 transition">
+              <span>📋</span> データをクリップボードにコピー
+            </button>
+            <button onclick="downloadJson()"
+              class="w-full py-3 px-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 font-extrabold text-xs border border-emerald-400/35 flex items-center justify-center gap-2 active:scale-95 transition">
+              <span>⬇️</span> バックアップファイル(.json)を保存
+            </button>
+          </div>
+
+          <div class="pt-3 border-t border-zinc-800 space-y-2">
+            <label class="block text-xs font-extrabold text-zinc-300">📥 データを貼り付けて復元</label>
+            <textarea id="importTextarea" rows="3" placeholder="ここにバックアップJSONを貼り付け..."
+              class="w-full p-3 text-xs bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 rounded-2xl focus:border-pop-pink outline-none"></textarea>
+            <button onclick="importDataFromText()"
+              class="w-full py-2.5 rounded-2xl bg-pop-purple hover:bg-purple-400 text-zinc-950 font-extrabold text-xs shadow-sm active:scale-95 transition">
+              復元を実行する
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-pop-card p-5 rounded-3xl shadow-card border border-rose-500/25 space-y-3">
+          <h2 class="text-sm font-extrabold text-rose-400 flex items-center gap-1.5">
+            <span>🔄</span> データの初期化・リセット
+          </h2>
+          <button onclick="askResetDefault()"
+            class="w-full py-2.5 px-3 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-400/35 font-extrabold text-xs active:scale-95 transition">
+            初期登録の53銘柄に戻す
+          </button>
+          <button onclick="askClearAll()"
+            class="w-full py-2.5 px-3 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-400/35 font-extrabold text-xs active:scale-95 transition">
+            すべてのデータを消去する
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- フローティング追加ボタン（リスト表示時のみ） -->
+    <button id="fabAdd" onclick="openFormModal()"
+      class="fixed bottom-[5.25rem] right-5 md:bottom-6 md:right-8 z-30 bg-gradient-to-r from-pop-pink to-pop-coral text-white font-extrabold text-sm px-5 py-3.5 rounded-full shadow-pop ring-2 ring-pink-400/35 flex items-center gap-1.5 active:scale-95 transition-transform">
+      <span class="text-lg leading-none">＋</span>
+      <span>優待を追加</span>
+    </button>
+
+    <!-- ボトムナビゲーション（閉じたスマホはジェスチャーバー直上に配置／開いた大画面は中央ドック風） -->
+    <nav class="fixed bottom-0 md:bottom-4 left-1/2 -translate-x-1/2 w-full max-w-md md:max-w-lg bg-[#12121B]/95 backdrop-blur-md border-t md:border border-pink-500/25 px-6 pt-1.5 pb-[calc(env(safe-area-inset-bottom,0px)+8px)] md:py-2 flex justify-around items-center z-30 rounded-t-3xl md:rounded-full shadow-2xl shadow-black/70">
+      <button onclick="switchTab('list')" id="nav-list" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
+        <span class="text-xl">🎁</span>
+        <span class="text-[10px] font-extrabold">優待リスト</span>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
+        <span class="text-xl">📊</span>
+        <span class="text-[10px] font-extrabold">月別グラフ</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-settings" class="flex flex-col items-center gap-0.5 py-1 px-4 rounded-2xl transition">
+        <span class="text-xl">⚙️</span>
+        <span class="text-[10px] font-extrabold">データ管理</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ==================== 追加・編集モーダル ==================== -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center">
+    <div class="w-full max-w-md md:max-w-lg bg-pop-card border border-zinc-800 rounded-t-3xl sm:rounded-3xl max-h-[90vh] flex flex-col overflow-hidden animate-sheet shadow-2xl">
+      <!-- モーダルヘッダー -->
+      <div class="px-5 py-4 bg-gradient-to-r from-pink-500/15 to-amber-500/10 border-b border-zinc-8 id="statsTotalEntries" class="text-lg font-extrabold text-white mt-0.5">0回</div>
           </div>
           <div class="bg-pop-card p-3.5 rounded-3xl shadow-card border border-emerald-500/25">
             <div class="text-[10px] font-bold text-emerald-300">保有銘柄数</div>
