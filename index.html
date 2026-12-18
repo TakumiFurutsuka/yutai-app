@@ -176,7 +176,7 @@
         </div>
 
         <!-- 権利月ピル（スマホは横スクロール／Fold大画面は折り返し一覧） -->
-        <div class="bg-pop-card p-3 md:p-3.5 rounded-3xl shadow-card border border-zinc-800 space-y-2">
+        <div id="monthSelectorCard" class="bg-pop-card p-3 md:p-3.5 rounded-3xl shadow-card border border-zinc-800 space-y-2">
           <div class="flex items-center justify-between px-1">
             <span class="text-[11px] font-extrabold text-zinc-400">📅 権利月でえらぶ</span>
             <span class="text-[10px] font-bold text-pop-pink/80 md:hidden">← よこスクロール →</span>
@@ -856,6 +856,22 @@
       return 'other';
     }
 
+    // 金券カテゴリーのカード表示用：何の金券か詳細ラベルを取得
+    function getMoneyDetailLabel(item) {
+      const text = `${item.content || ''} ${item.memo || ''}`.toLowerCase();
+      if (/quoカードpay|クオカードペイ/.test(text)) return 'QUOカードPay';
+      if (/paypay/.test(text)) return 'PayPay';
+      if (/amazon/.test(text)) return 'Amazonギフト';
+      if (/giftee/.test(text)) return 'giftee Box';
+      if (/dポイント/.test(text)) return 'dポイント';
+      if (/マネックスポイント/.test(text)) return 'マネックスpt';
+      if (/デジタルギフト|電子ギフト/.test(text)) return 'デジタルギフト';
+      if (/quo|クオカード/.test(text)) return 'QUOカード';
+      if (/ポイント|pt/.test(text)) return 'ポイント';
+      const rt = REWARD_TYPES[classifyRewardType(item)];
+      return rt ? rt.label : '金券';
+    }
+
     function showToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
@@ -1095,6 +1111,17 @@
     }
 
     function renderMonthSelector() {
+      const card = document.getElementById('monthSelectorCard');
+      // 売却済タブでは月別選択バーを非表示にして全月表示にする
+      if (card) {
+        if (statusFilter === 'sold') {
+          card.classList.add('hidden');
+          return;
+        } else {
+          card.classList.remove('hidden');
+        }
+      }
+
       const container = document.getElementById('monthSelector');
       const baseList = items.filter(i => statusFilter === 'all' || i.status === statusFilter);
 
@@ -1155,7 +1182,8 @@
 
       const filtered = items.filter(item => {
         if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-        if (selectedMonth !== 'all' && Number(item.month) !== Number(selectedMonth)) return false;
+        // 売却済タブは月別絞り込みを行わず全月対象にする
+        if (statusFilter !== 'sold' && selectedMonth !== 'all' && Number(item.month) !== Number(selectedMonth)) return false;
         if (catFilter !== 'all' && item.category !== catFilter) return false;
         if (rewardTypeFilter !== 'all' && classifyRewardType(item) !== rewardTypeFilter) return false;
         if (q) {
@@ -1170,13 +1198,111 @@
           <div class="bg-pop-card border border-zinc-800 rounded-3xl p-8 text-center space-y-2 shadow-card">
             <div class="text-4xl">🎈</div>
             <p class="text-sm font-extrabold text-zinc-200">該当する優待がありません</p>
-            <p class="text-xs text-zinc-400">別の権利月を選ぶか、右下の「＋ 優待を追加」から登録できます。</p>
+            <p class="text-xs text-zinc-400">${statusFilter === 'sold' ? '売却済みの優待はまだありません。' : '別の権利月を選ぶか、右下の「＋ 優待を追加」から登録できます。'}</p>
           </div>
         `;
         return;
       }
 
-      // 月ごとにグルーピング
+      // 優待カード1枚分のHTMLを生成する共通関数
+      const buildCardHtml = (item, showMonthBadge = false) => {
+        const cat = CATEGORIES[item.category] || CATEGORIES.other;
+        const catDisplayLabel = item.category === 'money'
+          ? `${cat.label}（${getMoneyDetailLabel(item)}）`
+          : cat.label;
+        const isSold = item.status === 'sold';
+        const freq = codeCounts[String(item.code || '').trim()] || 1;
+        const freqBadge = freq > 1
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/30">年${freq}回</span>`
+          : '';
+        const mc = MONTH_COLORS[Number(item.month) || 1] || MONTH_COLORS[1];
+        const monthBadge = showMonthBadge
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mc.soft}">${Number(item.month) || 1}月権利</span>`
+          : '';
+
+        return `
+          <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${isSold ? 'border-zinc-800/80 opacity-75' : 'border-zinc-800 hover:border-pink-500/35'} flex flex-col justify-between gap-3 transition animate-pop">
+            <div class="space-y-2.5">
+              <!-- 上段: コード・バッジ・金額 -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="space-y-1 min-w-0">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-pop-well text-zinc-300 border border-zinc-700/80">${escapeHtml(item.code)}</span>
+                    ${monthBadge}
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cat.bg} ${cat.text}">${cat.emoji} ${escapeHtml(catDisplayLabel)}</span>
+                    ${freqBadge}
+                    ${isSold ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-zinc-800 text-zinc-400">👋 売却済</span>' : ''}
+                  </div>
+                  <h3 class="text-base font-extrabold text-white leading-snug break-words">${escapeHtml(item.name)}</h3>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-base font-extrabold ${Number(item.value) > 0 ? 'text-amber-300' : 'text-zinc-500'}">
+                    ${Number(item.value) > 0 ? '¥' + Number(item.value).toLocaleString() : '金額未設定'}
+                  </div>
+                  <div class="text-[11px] font-bold text-zinc-400">${Number(item.shares || 0).toLocaleString()}株</div>
+                </div>
+              </div>
+
+              <!-- 優待内容ボックス -->
+              <div class="p-3 rounded-2xl bg-pop-well border border-zinc-800/90 text-xs font-bold text-zinc-100 leading-relaxed">
+                🎁 ${escapeHtml(item.content)}
+              </div>
+
+              <!-- メモ -->
+              ${item.memo ? `
+                <p class="text-[11px] text-zinc-400 leading-relaxed flex items-start gap-1">
+                  <span class="shrink-0">📝</span>
+                  <span>${escapeHtml(item.memo)}</span>
+                </p>
+              ` : ''}
+            </div>
+
+            <!-- 操作ボタン -->
+            <div class="pt-2 border-t border-zinc-800/80 flex items-center gap-1.5">
+              <button type="button" onclick="toggleItemStatus('${item.id}')"
+                class="flex-1 py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 ${
+                  isSold
+                    ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
+                    : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
+                }">
+                ${isSold ? '🔄 再保有する' : '👋 売却にする'}
+              </button>
+              <button type="button" onclick="openFormModal('${item.id}')"
+                class="py-2 px-3 rounded-xl text-[11px] font-extrabold bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 transition active:scale-95">
+                ✏️ 編集
+              </button>
+              <button type="button" onclick="askDeleteItem('${item.id}')"
+                class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition active:scale-95"
+                aria-label="削除">
+                🗑️
+              </button>
+            </div>
+          </article>
+        `;
+      };
+
+      // 売却済タブは月別グルーピングをせず、全月まとめて1つの一覧で表示
+      if (statusFilter === 'sold') {
+        const sortedSold = [...filtered].sort((a, b) =>
+          String(a.code).localeCompare(String(b.code)) || (Number(a.month) - Number(b.month))
+        );
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold text-zinc-200 bg-zinc-800 border border-zinc-700 shadow-sm">👋 売却済み（全月）</span>
+                <span class="text-xs font-bold text-zinc-400">${sortedSold.length}件</span>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${sortedSold.map(item => buildCardHtml(item, true)).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // 月ごとにグルーピング（保有中・すべて）
       const grouped = {};
       filtered.forEach(item => {
         const m = Number(item.month) || 1;
@@ -1191,74 +1317,6 @@
         const mc = MONTH_COLORS[m];
         const monthVal = list.reduce((s, i) => s + (Number(i.value) || 0), 0);
 
-        const cardsHtml = list.map(item => {
-          const cat = CATEGORIES[item.category] || CATEGORIES.other;
-          const isSold = item.status === 'sold';
-          const freq = codeCounts[String(item.code || '').trim()] || 1;
-          const freqBadge = freq > 1
-            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/30">年${freq}回</span>`
-            : '';
-
-          return `
-            <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${isSold ? 'border-zinc-800/80 opacity-65' : 'border-zinc-800 hover:border-pink-500/35'} flex flex-col justify-between gap-3 transition animate-pop">
-              <div class="space-y-2.5">
-                <!-- 上段: コード・バッジ・金額 -->
-                <div class="flex items-start justify-between gap-2">
-                  <div class="space-y-1 min-w-0">
-                    <div class="flex flex-wrap items-center gap-1.5">
-                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-pop-well text-zinc-300 border border-zinc-700/80">${escapeHtml(item.code)}</span>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cat.bg} ${cat.text}">${cat.emoji} ${cat.label}</span>
-                      ${freqBadge}
-                      ${isSold ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-zinc-800 text-zinc-400">👋 売却済</span>' : ''}
-                    </div>
-                    <h3 class="text-base font-extrabold text-white leading-snug break-words">${escapeHtml(item.name)}</h3>
-                  </div>
-                  <div class="text-right shrink-0">
-                    <div class="text-base font-extrabold ${Number(item.value) > 0 ? 'text-amber-300' : 'text-zinc-500'}">
-                      ${Number(item.value) > 0 ? '¥' + Number(item.value).toLocaleString() : '金額未設定'}
-                    </div>
-                    <div class="text-[11px] font-bold text-zinc-400">${Number(item.shares || 0).toLocaleString()}株</div>
-                  </div>
-                </div>
-
-                <!-- 優待内容ボックス -->
-                <div class="p-3 rounded-2xl bg-pop-well border border-zinc-800/90 text-xs font-bold text-zinc-100 leading-relaxed">
-                  🎁 ${escapeHtml(item.content)}
-                </div>
-
-                <!-- メモ -->
-                ${item.memo ? `
-                  <p class="text-[11px] text-zinc-400 leading-relaxed flex items-start gap-1">
-                    <span class="shrink-0">📝</span>
-                    <span>${escapeHtml(item.memo)}</span>
-                  </p>
-                ` : ''}
-              </div>
-
-              <!-- 操作ボタン -->
-              <div class="pt-2 border-t border-zinc-800/80 flex items-center gap-1.5">
-                <button type="button" onclick="toggleItemStatus('${item.id}')"
-                  class="flex-1 py-2 px-2.5 rounded-xl text-[11px] font-extrabold transition active:scale-95 ${
-                    isSold
-                      ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30'
-                      : 'bg-zinc-800/90 hover:bg-zinc-700 text-zinc-300 border border-zinc-700'
-                  }">
-                  ${isSold ? '🔄 再保有する' : '👋 売却にする'}
-                </button>
-                <button type="button" onclick="openFormModal('${item.id}')"
-                  class="py-2 px-3 rounded-xl text-[11px] font-extrabold bg-pink-500/15 hover:bg-pink-500/25 text-pink-300 border border-pink-500/30 transition active:scale-95">
-                  ✏️ 編集
-                </button>
-                <button type="button" onclick="askDeleteItem('${item.id}')"
-                  class="py-2 px-2.5 rounded-xl text-[11px] font-extrabold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 transition active:scale-95"
-                  aria-label="削除">
-                  🗑️
-                </button>
-              </div>
-            </article>
-          `;
-        }).join('');
-
         return `
           <div class="space-y-3">
             <div class="flex items-center justify-between px-1">
@@ -1271,7 +1329,7 @@
               </span>
             </div>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${cardsHtml}
+              ${list.map(item => buildCardHtml(item, false)).join('')}
             </div>
           </div>
         `;
