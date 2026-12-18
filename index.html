@@ -546,7 +546,7 @@
           <input id="fArrived" type="checkbox" class="w-5 h-5 accent-emerald-400 rounded-lg" />
           <div>
             <div class="text-xs font-extrabold text-emerald-300">📬 優待到着済にチェックを入れる</div>
-            <div class="text-[10px] text-emerald-400/80 font-medium">一覧のカード上でもワンタップで切り替えできます</div>
+            <div class="text-[10px] text-emerald-400/80 font-medium">一覧のカード上でも切替できます（毎年1月1日に自動リセット）</div>
           </div>
         </label>
 
@@ -587,6 +587,7 @@
     // 定数・マスタ設定
     // =========================================================
     const STORAGE_KEY = 'yutai_pocket_data_v2';
+    const ARRIVED_RESET_YEAR_KEY = 'yutai_pocket_arrived_reset_year_v1';
 
     const CATEGORIES = {
       food:    { label: '飲食',     emoji: '🍽️', bg: 'bg-orange-500/20',  text: 'text-orange-300',  hex: '#FB923C' },
@@ -1025,6 +1026,57 @@
         console.error('データ保存エラー:', err);
         showToast('保存に失敗しました（容量不足など）');
       }
+    }
+
+    // 毎年1月1日に「優待到着済」チェックを自動リセット
+    function checkAndResetArrivedForNewYear(showNotice = false) {
+      const currentYear = new Date().getFullYear();
+      let lastResetYear = null;
+      try {
+        const saved = localStorage.getItem(ARRIVED_RESET_YEAR_KEY);
+        if (saved !== null) lastResetYear = parseInt(saved, 10);
+      } catch (err) {
+        console.error('年次リセット年読み込みエラー:', err);
+      }
+
+      let didReset = false;
+
+      if (lastResetYear !== null && !Number.isNaN(lastResetYear) && lastResetYear < currentYear) {
+        // 年が明けた（1月1日以降）ため、全銘柄の優待到着済チェックをリセット
+        items.forEach(item => {
+          if (item.arrived || item.arrivedAt) {
+            item.arrived = false;
+            item.arrivedAt = '';
+            didReset = true;
+          }
+        });
+      } else {
+        // 個別に前年以前の到着日が付いている項目があればリセット
+        items.forEach(item => {
+          if (item.arrived && item.arrivedAt) {
+            const arrivedYear = parseInt(String(item.arrivedAt).slice(0, 4), 10);
+            if (!Number.isNaN(arrivedYear) && arrivedYear < currentYear) {
+              item.arrived = false;
+              item.arrivedAt = '';
+              didReset = true;
+            }
+          }
+        });
+      }
+
+      try {
+        localStorage.setItem(ARRIVED_RESET_YEAR_KEY, String(currentYear));
+      } catch (err) {
+        console.error('年次リセット年保存エラー:', err);
+      }
+
+      if (didReset) {
+        saveData();
+        if (showNotice) {
+          showToast(`🎍 ${currentYear}年になったため優待到着済チェックをリセットしました`);
+        }
+      }
+      return didReset;
     }
 
     // =========================================================
@@ -2360,6 +2412,7 @@
         const parsed = JSON.parse(raw);
         if (!Array.isArray(parsed)) throw new Error('not array');
         items = parsed;
+        checkAndResetArrivedForNewYear(false);
         saveData();
         renderAll();
         document.getElementById('importTextarea').value = '';
@@ -2423,6 +2476,7 @@
     // =========================================================
     function init() {
       loadData();
+      checkAndResetArrivedForNewYear(true);
       initCustomSelects();
       switchTab('list');
       setTimeout(() => scrollToActiveMonth(true), 80);
@@ -2431,6 +2485,13 @@
     window.addEventListener('DOMContentLoaded', init);
     window.addEventListener('load', () => scrollToActiveMonth(true));
     window.addEventListener('resize', () => scrollToActiveMonth(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        if (checkAndResetArrivedForNewYear(true)) {
+          renderAll();
+        }
+      }
+    });
   </script>
 </body>
 </html>
