@@ -195,11 +195,6 @@
           </button>
         </div>
 
-        <!-- 新規追加した優待（月別とは別枠） -->
-        <div id="newlyAddedSection" class="hidden bg-pop-card/95 border-2 border-pink-500/35 rounded-3xl p-3.5 md:p-4 shadow-card space-y-3 animate-pop">
-          <!-- JSで動的生成 -->
-        </div>
-
         <!-- 優待カード一覧 -->
         <div id="yutaiListContainer" class="space-y-4">
           <!-- JSで動的生成 -->
@@ -822,7 +817,6 @@
     let chartMetric = 'value';    // 'value' | 'count'（権利月別・優待品別）
     let catChartType = 'pie';     // 'pie' | 'bar'（ジャンル別）
     let catChartMetric = 'value'; // 'value' | 'count'（ジャンル別）
-    let newlyAddedCollapsed = false; // 新規追加別枠の折りたたみ状態
     let toastTimer = null;
 
     // =========================================================
@@ -832,18 +826,17 @@
       return Boolean(item && (item.isUserAdded === true || !String(item.id || '').startsWith('init-')));
     }
 
-    function toggleNewlyAddedCollapse() {
-      newlyAddedCollapsed = !newlyAddedCollapsed;
-      renderList();
-    }
-
     function escapeHtml(str) {
-      return String(str == null ? '' : str)
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+        .replace(/'/g, '&#39;');
+    }
+
+    function generateId() {
+      return 'user-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
     }
 
     function getTodayStr() {
@@ -854,46 +847,13 @@
       return `${y}-${m}-${day}`;
     }
 
-    function generateId() {
-      return 'yt-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
-    }
-
     function countUniqueStocks(list) {
-      const set = new Set(
-        list.map(i => String(i.code || '').trim() || String(i.name || '').trim()).filter(Boolean)
-      );
+      const set = new Set();
+      list.forEach(item => {
+        const key = String(item.code || item.name || item.id || '').trim().toUpperCase();
+        if (key) set.add(key);
+      });
       return set.size;
-    }
-
-    function classifyRewardType(item) {
-      if (item.rewardType && REWARD_TYPES[item.rewardType]) return item.rewardType;
-      const text = `${item.content || ''} ${item.memo || ''}`.toLowerCase();
-      if (/デジタルギフト|電子ギフト|giftee|paypay|amazon|quoカードpay|クオカードペイ/.test(text)) return 'digital';
-      if (/quo|クオカード/.test(text)) return 'quo';
-      if (/食事|komeca|電子チケット/.test(text)) return 'meal';
-      if (/買物|買い物|割引券|クーポン|オーナーズ|商品券|お買い物/.test(text)) return 'shopping';
-      if (/ポイント|pt/.test(text)) return 'point';
-      if (/カタログ|自社製品|自社グループ商品|飲料水|アクア|食品|化粧品|株主ギフト|優待品|対象商品/.test(text)) return 'goods';
-      if (item.category === 'food') return 'meal';
-      if (item.category === 'shop') return 'shopping';
-      if (item.category === 'catalog') return 'goods';
-      return 'other';
-    }
-
-    // 金券カテゴリーのカード表示用：何の金券か詳細ラベルを取得
-    function getMoneyDetailLabel(item) {
-      const text = `${item.content || ''} ${item.memo || ''}`.toLowerCase();
-      if (/quoカードpay|クオカードペイ/.test(text)) return 'QUOカードPay';
-      if (/paypay/.test(text)) return 'PayPay';
-      if (/amazon/.test(text)) return 'Amazonギフト';
-      if (/giftee/.test(text)) return 'giftee Box';
-      if (/dポイント/.test(text)) return 'dポイント';
-      if (/マネックスポイント/.test(text)) return 'マネックスpt';
-      if (/デジタルギフト|電子ギフト/.test(text)) return 'デジタルギフト';
-      if (/quo|クオカード/.test(text)) return 'QUOカード';
-      if (/ポイント|pt/.test(text)) return 'ポイント';
-      const rt = REWARD_TYPES[classifyRewardType(item)];
-      return rt ? rt.label : '金券';
     }
 
     function showToast(msg) {
@@ -905,6 +865,37 @@
       toastTimer = setTimeout(() => {
         el.classList.add('hidden');
       }, 2400);
+    }
+
+    function classifyRewardType(item) {
+      if (item && item.rewardType && REWARD_TYPES[item.rewardType]) {
+        return item.rewardType;
+      }
+      const text = String((item && item.content) || '');
+      const cat = (item && item.category) || '';
+
+      if (/デジタルギフト|電子ギフト|giftee|paypay|amazonギフト|quoカードpay/i.test(text)) return 'digital';
+      if (/quo|クオカード/i.test(text)) return 'quo';
+      if (/カタログ|自社製品|自社グループ商品|飲料水|株主ギフト/i.test(text)) return 'goods';
+      if (/食事|komeca|飲食/i.test(text) || (cat === 'food' && !/ポイント|pt/i.test(text))) return 'meal';
+      if (/ポイント|pt/i.test(text)) return 'point';
+      if (/買物|買い物|お買い物|割引|クーポン|オーナーズカード/i.test(text) || cat === 'shop') return 'shopping';
+      if (cat === 'catalog') return 'goods';
+      return 'other';
+    }
+
+    function getMoneyDetailLabel(item) {
+      const text = String((item && item.content) || '');
+      if (/quoカードpay/i.test(text)) return 'QUOカードPay';
+      if (/paypay/i.test(text)) return 'PayPay';
+      if (/dポイント/i.test(text)) return 'dポイント';
+      if (/amazonギフト/i.test(text)) return 'Amazonギフト';
+      if (/マネックスポイント/i.test(text)) return 'マネックスポイント';
+      if (/デジタルギフト|電子ギフト|giftee/i.test(text)) return 'デジタルギフト';
+      if (/quo|クオカード/i.test(text)) return 'QUOカード';
+      if (/ポイント/i.test(text)) return 'ポイント';
+      const rt = REWARD_TYPES[classifyRewardType(item)];
+      return rt ? rt.label : 'その他';
     }
 
     // =========================================================
@@ -1170,7 +1161,7 @@
       `;
 
       for (let m = 1; m <= 12; m++) {
-        const cnt = baseList.filter(i => Number(i.month) === m).length;
+        const cnt = baseList.filter(i => !isNewlyAdded(i) && Number(i.month) === m).length;
         const mc = MONTH_COLORS[m];
         const isActive = Number(selectedMonth) === m;
         html += `
@@ -1219,8 +1210,8 @@
         if (statusFilter !== 'sold') {
           if (selectedMonth === 'new') {
             if (!isNewlyAdded(item)) return false;
-          } else if (selectedMonth !== 'all' && Number(item.month) !== Number(selectedMonth)) {
-            return false;
+          } else if (selectedMonth !== 'all') {
+            if (isNewlyAdded(item) || Number(item.month) !== Number(selectedMonth)) return false;
           }
         }
         if (catFilter !== 'all' && item.category !== catFilter) return false;
@@ -1341,47 +1332,6 @@
           </article>
         `;
       };
-
-      // 月別とは別枠の「🆕 新規追加した優待」セクションを描画
-      const newlyAddedEl = document.getElementById('newlyAddedSection');
-      if (newlyAddedEl) {
-        const showSeparateNewBox = statusFilter !== 'sold' && selectedMonth !== 'new';
-        const newlyAddedList = items.filter(item => {
-          if (!isNewlyAdded(item)) return false;
-          if (statusFilter !== 'all' && item.status !== statusFilter) return false;
-          if (catFilter !== 'all' && item.category !== catFilter) return false;
-          if (rewardTypeFilter !== 'all' && classifyRewardType(item) !== rewardTypeFilter) return false;
-          if (q) {
-            const hay = `${item.code} ${item.name} ${item.content} ${item.memo}`.toLowerCase();
-            if (!hay.includes(q)) return false;
-          }
-          return true;
-        }).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
-
-        if (showSeparateNewBox && newlyAddedList.length > 0) {
-          newlyAddedEl.classList.remove('hidden');
-          newlyAddedEl.innerHTML = `
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-fuchsia-500 to-pop-pink shadow-sm">🆕 新規追加した優待（別枠）</span>
-                <span class="text-xs font-bold text-pink-200">${newlyAddedList.length}件</span>
-              </div>
-              <button type="button" onclick="toggleNewlyAddedCollapse()"
-                class="px-2.5 py-1 rounded-xl bg-pop-well hover:bg-zinc-800 text-zinc-300 border border-zinc-700 text-[11px] font-extrabold transition">
-                ${newlyAddedCollapsed ? '▼ 開く' : '▲ たたむ'}
-              </button>
-            </div>
-            ${newlyAddedCollapsed ? '' : `
-              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                ${newlyAddedList.map(item => buildCardHtml(item, true)).join('')}
-              </div>
-            `}
-          `;
-        } else {
-          newlyAddedEl.classList.add('hidden');
-          newlyAddedEl.innerHTML = '';
-        }
-      }
 
       if (filtered.length === 0) {
         container.innerHTML = `
@@ -2094,11 +2044,16 @@
         } else {
           showToast(`${name} を登録しました 🎉`);
         }
+        // 新規追加した銘柄をすぐ確認できるよう「🆕 新規追加」タブへ切り替え
+        if (statusFilter !== 'sold') {
+          selectedMonth = 'new';
+        }
       }
 
       saveData();
       closeFormModal();
       renderAll();
+      requestAnimationFrame(() => scrollToActiveMonth(false));
     }
 
     // =========================================================
