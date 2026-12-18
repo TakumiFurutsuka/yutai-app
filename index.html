@@ -195,6 +195,11 @@
           </button>
         </div>
 
+        <!-- 新規追加した優待（月別とは別枠） -->
+        <div id="newlyAddedSection" class="hidden bg-pop-card/95 border-2 border-pink-500/35 rounded-3xl p-3.5 md:p-4 shadow-card space-y-3 animate-pop">
+          <!-- JSで動的生成 -->
+        </div>
+
         <!-- 優待カード一覧 -->
         <div id="yutaiListContainer" class="space-y-4">
           <!-- JSで動的生成 -->
@@ -541,6 +546,15 @@
             class="w-full px-3 py-2.5 text-xs font-medium bg-pop-well text-white placeholder-zinc-500 border-2 border-zinc-800 focus:border-pop-pink rounded-2xl outline-none" />
         </div>
 
+        <!-- 優待到着済チェック -->
+        <label class="flex items-center gap-2.5 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 cursor-pointer select-none">
+          <input id="fArrived" type="checkbox" class="w-5 h-5 accent-emerald-400 rounded-lg" />
+          <div>
+            <div class="text-xs font-extrabold text-emerald-300">📬 優待到着済にチェックを入れる</div>
+            <div class="text-[10px] text-emerald-400/80 font-medium">一覧のカード上でもワンタップで切り替えできます</div>
+          </div>
+        </label>
+
         <!-- 保存ボタン -->
         <div class="pt-2 flex gap-2">
           <button type="button" onclick="closeFormModal()"
@@ -808,11 +822,21 @@
     let chartMetric = 'value';    // 'value' | 'count'（権利月別・優待品別）
     let catChartType = 'pie';     // 'pie' | 'bar'（ジャンル別）
     let catChartMetric = 'value'; // 'value' | 'count'（ジャンル別）
+    let newlyAddedCollapsed = false; // 新規追加別枠の折りたたみ状態
     let toastTimer = null;
 
     // =========================================================
     // ユーティリティ関数
     // =========================================================
+    function isNewlyAdded(item) {
+      return Boolean(item && (item.isUserAdded === true || !String(item.id || '').startsWith('init-')));
+    }
+
+    function toggleNewlyAddedCollapse() {
+      newlyAddedCollapsed = !newlyAddedCollapsed;
+      renderList();
+    }
+
     function escapeHtml(str) {
       return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
@@ -1124,6 +1148,7 @@
 
       const container = document.getElementById('monthSelector');
       const baseList = items.filter(i => statusFilter === 'all' || i.status === statusFilter);
+      const newlyAddedCount = baseList.filter(i => isNewlyAdded(i)).length;
 
       let html = `
         <button onclick="selectMonth('all')" ${selectedMonth === 'all' ? 'data-active-month="true"' : ''}
@@ -1133,6 +1158,14 @@
               : 'bg-pop-well text-zinc-300 border-zinc-800 hover:border-pink-500/40'
           }">
           全月 <span class="ml-0.5 text-[10px] opacity-80">${baseList.length}</span>
+        </button>
+        <button onclick="selectMonth('new')" ${selectedMonth === 'new' ? 'data-active-month="true"' : ''}
+          class="shrink-0 px-3.5 py-2 rounded-2xl text-xs font-extrabold border-2 transition-all active:scale-95 ${
+            selectedMonth === 'new'
+              ? 'bg-gradient-to-r from-fuchsia-500 to-pop-pink text-white border-transparent shadow-md'
+              : 'bg-pink-500/15 text-pink-200 border-pink-500/40 hover:brightness-110'
+          }">
+          🆕 新規追加 <span class="ml-0.5 text-[10px] opacity-85">${newlyAddedCount}</span>
         </button>
       `;
 
@@ -1183,7 +1216,13 @@
       const filtered = items.filter(item => {
         if (statusFilter !== 'all' && item.status !== statusFilter) return false;
         // 売却済タブは月別絞り込みを行わず全月対象にする
-        if (statusFilter !== 'sold' && selectedMonth !== 'all' && Number(item.month) !== Number(selectedMonth)) return false;
+        if (statusFilter !== 'sold') {
+          if (selectedMonth === 'new') {
+            if (!isNewlyAdded(item)) return false;
+          } else if (selectedMonth !== 'all' && Number(item.month) !== Number(selectedMonth)) {
+            return false;
+          }
+        }
         if (catFilter !== 'all' && item.category !== catFilter) return false;
         if (rewardTypeFilter !== 'all' && classifyRewardType(item) !== rewardTypeFilter) return false;
         if (q) {
@@ -1193,17 +1232,6 @@
         return true;
       });
 
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-pop-card border border-zinc-800 rounded-3xl p-8 text-center space-y-2 shadow-card">
-            <div class="text-4xl">🎈</div>
-            <p class="text-sm font-extrabold text-zinc-200">該当する優待がありません</p>
-            <p class="text-xs text-zinc-400">${statusFilter === 'sold' ? '売却済みの優待はまだありません。' : '別の権利月を選ぶか、右下の「＋ 優待を追加」から登録できます。'}</p>
-          </div>
-        `;
-        return;
-      }
-
       // 優待カード1枚分のHTMLを生成する共通関数
       const buildCardHtml = (item, showMonthBadge = false) => {
         const cat = CATEGORIES[item.category] || CATEGORIES.other;
@@ -1211,6 +1239,8 @@
           ? `${cat.label}（${getMoneyDetailLabel(item)}）`
           : cat.label;
         const isSold = item.status === 'sold';
+        const isArrived = Boolean(item.arrived);
+        const isNew = isNewlyAdded(item);
         const freq = codeCounts[String(item.code || '').trim()] || 1;
         const freqBadge = freq > 1
           ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-400/30">年${freq}回</span>`
@@ -1219,15 +1249,26 @@
         const monthBadge = showMonthBadge
           ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border ${mc.soft}">${Number(item.month) || 1}月権利</span>`
           : '';
+        const newBadge = isNew
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-400/35">🆕 追加</span>`
+          : '';
+        const arrivedDateText = item.arrivedAt ? ` (${item.arrivedAt.slice(5).replace('-', '/')})` : '';
 
         return `
-          <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${isSold ? 'border-zinc-800/80 opacity-75' : 'border-zinc-800 hover:border-pink-500/35'} flex flex-col justify-between gap-3 transition animate-pop">
+          <article class="bg-pop-card rounded-3xl p-4 shadow-card border ${
+            isSold
+              ? 'border-zinc-800/80 opacity-75'
+              : isArrived
+                ? 'border-emerald-500/45 hover:border-emerald-400/60'
+                : 'border-zinc-800 hover:border-pink-500/35'
+          } flex flex-col justify-between gap-3 transition animate-pop">
             <div class="space-y-2.5">
               <!-- 上段: コード・バッジ・金額 -->
               <div class="flex items-start justify-between gap-2">
                 <div class="space-y-1 min-w-0">
                   <div class="flex flex-wrap items-center gap-1.5">
                     <span class="px-2 py-0.5 rounded-lg text-[11px] font-extrabold bg-pop-well text-zinc-300 border border-zinc-700/80">${escapeHtml(item.code)}</span>
+                    ${newBadge}
                     ${monthBadge}
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${cat.bg} ${cat.text}">${cat.emoji} ${escapeHtml(catDisplayLabel)}</span>
                     ${freqBadge}
@@ -1247,6 +1288,26 @@
               <div class="p-3 rounded-2xl bg-pop-well border border-zinc-800/90 text-xs font-bold text-zinc-100 leading-relaxed">
                 🎁 ${escapeHtml(item.content)}
               </div>
+
+              <!-- 優待到着済チェック欄 -->
+              <button type="button" onclick="toggleItemArrived('${item.id}')"
+                class="w-full px-3 py-2 rounded-2xl border flex items-center justify-between gap-2 text-left transition active:scale-[0.99] ${
+                  isArrived
+                    ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
+                    : 'bg-pop-well/90 border-zinc-800 hover:border-zinc-700 text-zinc-400'
+                }">
+                <span class="flex items-center gap-2 text-xs font-extrabold">
+                  <span class="w-5 h-5 rounded-md flex items-center justify-center text-[11px] font-extrabold border transition ${
+                    isArrived
+                      ? 'bg-emerald-400 border-emerald-300 text-zinc-950'
+                      : 'bg-zinc-900 border-zinc-600 text-transparent'
+                  }">✓</span>
+                  <span>📬 優待到着済${isArrived ? escapeHtml(arrivedDateText) : ''}</span>
+                </span>
+                <span class="text-[10px] font-extrabold ${isArrived ? 'text-emerald-300' : 'text-zinc-500'}">
+                  ${isArrived ? '到着済 ✨' : '未到着'}
+                </span>
+              </button>
 
               <!-- メモ -->
               ${item.memo ? `
@@ -1280,6 +1341,87 @@
           </article>
         `;
       };
+
+      // 月別とは別枠の「🆕 新規追加した優待」セクションを描画
+      const newlyAddedEl = document.getElementById('newlyAddedSection');
+      if (newlyAddedEl) {
+        const showSeparateNewBox = statusFilter !== 'sold' && selectedMonth !== 'new';
+        const newlyAddedList = items.filter(item => {
+          if (!isNewlyAdded(item)) return false;
+          if (statusFilter !== 'all' && item.status !== statusFilter) return false;
+          if (catFilter !== 'all' && item.category !== catFilter) return false;
+          if (rewardTypeFilter !== 'all' && classifyRewardType(item) !== rewardTypeFilter) return false;
+          if (q) {
+            const hay = `${item.code} ${item.name} ${item.content} ${item.memo}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        }).sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+
+        if (showSeparateNewBox && newlyAddedList.length > 0) {
+          newlyAddedEl.classList.remove('hidden');
+          newlyAddedEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-fuchsia-500 to-pop-pink shadow-sm">🆕 新規追加した優待（別枠）</span>
+                <span class="text-xs font-bold text-pink-200">${newlyAddedList.length}件</span>
+              </div>
+              <button type="button" onclick="toggleNewlyAddedCollapse()"
+                class="px-2.5 py-1 rounded-xl bg-pop-well hover:bg-zinc-800 text-zinc-300 border border-zinc-700 text-[11px] font-extrabold transition">
+                ${newlyAddedCollapsed ? '▼ 開く' : '▲ たたむ'}
+              </button>
+            </div>
+            ${newlyAddedCollapsed ? '' : `
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${newlyAddedList.map(item => buildCardHtml(item, true)).join('')}
+              </div>
+            `}
+          `;
+        } else {
+          newlyAddedEl.classList.add('hidden');
+          newlyAddedEl.innerHTML = '';
+        }
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="bg-pop-card border border-zinc-800 rounded-3xl p-8 text-center space-y-2 shadow-card">
+            <div class="text-4xl">🎈</div>
+            <p class="text-sm font-extrabold text-zinc-200">該当する優待がありません</p>
+            <p class="text-xs text-zinc-400">${
+              statusFilter === 'sold'
+                ? '売却済みの優待はまだありません。'
+                : selectedMonth === 'new'
+                  ? '新規追加した優待はまだありません。右下の「＋ 優待を追加」から登録できます。'
+                  : '別の権利月を選ぶか、右下の「＋ 優待を追加」から登録できます。'
+            }</p>
+          </div>
+        `;
+        return;
+      }
+
+      // 「🆕 新規追加」タブ選択時は新しい順でまとめて一覧表示
+      if (selectedMonth === 'new' && statusFilter !== 'sold') {
+        const sortedNew = [...filtered].sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+        const newTotalVal = sortedNew.reduce((s, i) => s + (Number(i.value) || 0), 0);
+        container.innerHTML = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-2">
+                <span class="px-3 py-1 rounded-full text-xs font-extrabold text-white bg-gradient-to-r from-fuchsia-500 to-pop-pink shadow-sm">🆕 新規追加した優待</span>
+                <span class="text-xs font-bold text-zinc-400">${sortedNew.length}件</span>
+              </div>
+              <span class="text-xs font-extrabold text-amber-300">
+                ${newTotalVal > 0 ? '合計 ¥' + newTotalVal.toLocaleString() : ''}
+              </span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${sortedNew.map(item => buildCardHtml(item, true)).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
 
       // 売却済タブは月別グルーピングをせず、全月まとめて1つの一覧で表示
       if (statusFilter === 'sold') {
@@ -1842,6 +1984,7 @@
         document.getElementById('fValue').value = target.value != null ? target.value : '';
         document.getElementById('fContent').value = target.content || '';
         document.getElementById('fMemo').value = target.memo || '';
+        document.getElementById('fArrived').checked = Boolean(target.arrived);
 
         const detectedType = classifyRewardType(target);
         selectFormRewardType(detectedType);
@@ -1859,7 +2002,7 @@
         renderCategoryPicker('food');
         selectFormRewardType('meal');
 
-        const defaultMonth = selectedMonth === 'all' ? (new Date().getMonth() + 1) : Number(selectedMonth);
+        const defaultMonth = (selectedMonth === 'all' || selectedMonth === 'new') ? (new Date().getMonth() + 1) : Number(selectedMonth);
         const defaultMonth2 = ((defaultMonth + 5) % 12) + 1;
         setCustomSelectValue('fMonth', String(defaultMonth));
         setCustomSelectValue('fMonth2', String(defaultMonth2));
@@ -1870,6 +2013,7 @@
         document.getElementById('fValue2').value = '';
         document.getElementById('fContent2').value = '';
         document.getElementById('fMemo').value = '';
+        document.getElementById('fArrived').checked = false;
       }
 
       modal.classList.remove('hidden');
@@ -1899,7 +2043,9 @@
         ? rawContent
         : (REWARD_TYPES[rewardType] ? REWARD_TYPES[rewardType].label : '株主優待');
       const memo = document.getElementById('fMemo').value.trim();
+      const arrived = document.getElementById('fArrived').checked;
       const today = getTodayStr();
+      const nowTs = Date.now();
 
       if (!code || !name) {
         showToast('証券コードと銘柄名を入力してください');
@@ -1909,16 +2055,25 @@
       if (editId) {
         const idx = items.findIndex(i => i.id === editId);
         if (idx !== -1) {
+          const prev = items[idx];
           items[idx] = {
-            ...items[idx],
-            code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today
+            ...prev,
+            code, name, status, shares, category, month, value, rewardType, content, memo,
+            arrived,
+            arrivedAt: arrived ? (prev.arrivedAt || today) : '',
+            updatedAt: today
           };
         }
         showToast('優待情報を更新しました ✨');
       } else {
         items.push({
           id: generateId(),
-          code, name, status, shares, category, month, value, rewardType, content, memo, updatedAt: today
+          code, name, status, shares, category, month, value, rewardType, content, memo,
+          arrived,
+          arrivedAt: arrived ? today : '',
+          isUserAdded: true,
+          createdAt: nowTs,
+          updatedAt: today
         });
 
         if (document.getElementById('fHasSecond').checked) {
@@ -1928,7 +2083,12 @@
           const content2 = document.getElementById('fContent2').value.trim() || content;
           items.push({
             id: generateId(),
-            code, name, status, shares, category, month: month2, value: value2, rewardType, content: content2, memo, updatedAt: today
+            code, name, status, shares, category, month: month2, value: value2, rewardType, content: content2, memo,
+            arrived,
+            arrivedAt: arrived ? today : '',
+            isUserAdded: true,
+            createdAt: nowTs + 1,
+            updatedAt: today
           });
           showToast(`${month}月と${month2}月の2件を登録しました 🎉`);
         } else {
@@ -2101,6 +2261,19 @@
 
     function closeConfirmModal() {
       document.getElementById('confirmModal').classList.add('hidden');
+    }
+
+    // 優待到着済のワンタップ切替
+    function toggleItemArrived(id) {
+      const target = items.find(i => i.id === id);
+      if (!target) return;
+
+      target.arrived = !target.arrived;
+      target.arrivedAt = target.arrived ? getTodayStr() : '';
+      target.updatedAt = getTodayStr();
+      saveData();
+      renderAll();
+      showToast(target.arrived ? `📬 ${target.name} を到着済にしました！` : `${target.name} を未到着に戻しました`);
     }
 
     function toggleItemStatus(id) {
